@@ -7,7 +7,7 @@ import java.time.LocalDate;
 @Table(name = "growth_policy")
 class PolicyRecord extends BusinessRecord {
     @Column(nullable = false, length = 120) String title;
-    @Lob @Column(nullable = false) String content;
+    @Column(nullable = false, columnDefinition = "TEXT") String content;
     @Enumerated(EnumType.STRING) @Column(nullable = false) GrowthDtos.PolicySource source;
     Long sourceDocumentId;
     @Column(nullable = false) LocalDate recordedOn;
