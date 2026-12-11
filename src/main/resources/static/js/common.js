@@ -21,25 +21,25 @@ async function logout() {
     }
 }
 
-async function apiRequest(path, method = "GET", body) {
+async function apiRequest(path, method = "GET", body, signal) {
     try {
         const headers = {};
         if (method !== "GET") {
-            const tokenResponse = await fetch("/auth/csrf", { cache: "no-store" });
+            const tokenResponse = await fetch("/auth/csrf", { cache: "no-store", signal });
             if (!tokenResponse.ok) throw new Error("Session check failed");
             const csrf = await tokenResponse.json();
             headers[csrf.headerName] = csrf.token;
         }
         if (body !== undefined) headers["Content-Type"] = "application/json";
 
-        const response = await fetch(path, { method, headers, body: JSON.stringify(body) });
+        const response = await fetch(path, { method, headers, signal, body: JSON.stringify(body) });
         if (response.status === 401 && path !== "/auth/login") {
             location.assign("/login.html");
         }
         const result = await response.json().catch(() => null);
         return {
             success: response.ok && result?.success !== false,
-            message: result?.message || (response.ok ? "" : "The request could not be completed."),
+            message: result?.message || result?.detail || (response.ok ? "" : "The request could not be completed."),
             data: result?.data
         };
     } catch {

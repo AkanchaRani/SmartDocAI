@@ -1,27 +1,51 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Autonomous AI Worker | SmartDocAI</title>
-    <link rel="stylesheet" href="/css/workspaces.css">
-    <script src="/js/common.js" defer></script>
-    <script src="/growthworker/workspace.js" defer></script>
+    <title>GrowthPilot AI · SmartDocAI</title>
+    <link rel="stylesheet" href="/growthworker/workspace.css">
+    <script defer src="/js/common.js"></script>
+    <script defer src="/growthworker/workspace.js"></script>
 </head>
 <body>
-<header class="topbar">
-    <a class="brand" href="/workspaces.html">SmartDocAI</a>
-    <div class="account">
-        <a href="/workspaces.html">Switch workspace</a>
-        <button id="logoutButton" type="button">Sign out</button>
+<header>
+    <div class="wrap row">
+        <strong class="brand"><i aria-hidden="true"></i>GrowthPilot AI</strong>
+        <div class="tools">
+            <button id="language" lang="hi">हिन्दी</button>
+            <a href="/workspaces.html" id="switch">Switch workspace</a>
+            <button id="logout">Sign out</button>
+        </div>
     </div>
 </header>
-<main class="workspace-main">
-    <section class="panel worker-panel" aria-labelledby="workspaceName">
-        <h1 id="workspaceName">Autonomous AI Worker</h1>
-        <p>Business growth workspace for the Eko internship assignment.</p>
-        <p id="workspaceStatus" class="form-message" role="status"></p>
-    </section>
+<main class="wrap">
+    <div class="row store">
+        <div>
+            <small id="demo">Synthetic grocery store</small>
+            <select id="shops" aria-label="Select a store" hidden></select>
+            <p id="date"></p>
+        </div>
+        <div class="tools" id="actions"></div>
+    </div>
+    <div class="row notice" id="notice" role="status" hidden>
+        <span id="message"></span>
+        <button id="retry">Refresh</button>
+    </div>
+    <nav aria-label="Workspace" hidden></nav>
+    <section id="page" aria-live="polite">Loading stores…</section>
 </main>
+<dialog id="editor" aria-labelledby="formTitle">
+    <form id="form">
+        <div class="row">
+            <h2 id="formTitle"></h2>
+            <button type="button" id="close" aria-label="Close">×</button>
+        </div>
+        <p id="hint"></p>
+        <div id="fields"></div>
+        <p role="alert" id="error"></p>
+        <button type="submit" class="primary" id="save">Save</button>
+    </form>
+</dialog>
 </body>
 </html>
