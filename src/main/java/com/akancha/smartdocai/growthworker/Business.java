@@ -10,6 +10,9 @@ class Business {
     Long id;
     @Column(name = "owner_id", nullable = false)
     Long ownerId;
+    // Only the reproducible example has a seed key. Renaming it must not duplicate it.
+    @Column(unique = true)
+    Long sampleOwner;
     @Column(nullable = false, length = 100)
     String name;
     @Column(nullable = false, length = 100)

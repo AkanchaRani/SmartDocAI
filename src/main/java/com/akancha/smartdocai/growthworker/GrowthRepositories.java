@@ -11,7 +11,7 @@ import java.util.Optional;
 interface BusinessRepository extends JpaRepository<Business, Long> {
     List<Business> findAllByOwnerIdOrderByIdAsc(Long ownerId);
     Optional<Business> findByIdAndOwnerId(Long id, Long ownerId);
-    Optional<Business> findByOwnerIdAndName(Long ownerId, String name);
+    Optional<Business> findByOwnerIdAndSampleOwner(Long ownerId, Long sampleOwner);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from Business b where b.id = :id and b.ownerId = :ownerId")
@@ -26,7 +26,11 @@ interface BusinessRecords<T extends BusinessRecord> extends JpaRepository<T, Lon
 
 interface GrowthProductRepository extends BusinessRecords<ProductRecord> {}
 interface GrowthCustomerRepository extends BusinessRecords<CustomerRecord> {}
-interface GrowthPurchaseRepository extends BusinessRecords<PurchaseRecord> {}
+interface GrowthPurchaseRepository extends BusinessRecords<PurchaseRecord> {
+    @Override
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "lines")
+    List<PurchaseRecord> findAllByBusinessIdOrderByIdAsc(Long businessId);
+}
 interface GrowthEnquiryRepository extends BusinessRecords<EnquiryRecord> {}
 interface GrowthInteractionRepository extends BusinessRecords<InteractionRecord> {}
 interface GrowthPolicyRepository extends BusinessRecords<PolicyRecord> {}

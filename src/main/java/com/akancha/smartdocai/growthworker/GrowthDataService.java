@@ -154,6 +154,14 @@ class GrowthDataService {
         return new Enquiry(saved.id, saved.details());
     }
 
+    @Transactional
+    public Enquiry resolveEnquiry(Long businessId, Long enquiryId) {
+        lockOwned(businessId);
+        var enquiry = find(enquiries, businessId, enquiryId, "Enquiry");
+        enquiry.status = EnquiryStatus.RESOLVED;
+        return new Enquiry(enquiry.id, enquiry.details());
+    }
+
     List<Interaction> interactions(Long businessId) {
         owned(businessId);
         return interactions.findAllByBusinessIdOrderByIdAsc(businessId).stream()
