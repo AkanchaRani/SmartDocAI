@@ -6,22 +6,28 @@ import com.akancha.smartdocai.entity.ApiDetails;
 import com.akancha.smartdocai.exception.ResourceNotFoundException;
 import com.akancha.smartdocai.repository.ApiDetailsRepository;
 import com.akancha.smartdocai.service.ApiDetailsService;
+import com.akancha.smartdocai.service.WorkspaceAccess;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
+@Transactional
 public class ApiDetailsServiceImpl implements ApiDetailsService {
 
+    private final WorkspaceAccess access;
     private final ApiDetailsRepository apiDetailsRepository;
 
-    public ApiDetailsServiceImpl(ApiDetailsRepository apiDetailsRepository) {
+    public ApiDetailsServiceImpl(ApiDetailsRepository apiDetailsRepository, WorkspaceAccess access) {
+        this.access = access;
         this.apiDetailsRepository = apiDetailsRepository;
     }
 
     // Save Api Details
     @Override
     public ApiDetailsResponse saveApiDetails(ApiDetailsRequest request) {
+        access.requireProject(request.getProjectId());
 
         ApiDetails apiDetails = new ApiDetails();
 
@@ -42,7 +48,7 @@ public class ApiDetailsServiceImpl implements ApiDetailsService {
     @Override
     public List<ApiDetailsResponse> getAllApiDetails() {
 
-        return apiDetailsRepository.findAll().stream()
+        return apiDetailsRepository.findAllByOwner(access.userId()).stream()
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -50,6 +56,7 @@ public class ApiDetailsServiceImpl implements ApiDetailsService {
     // Get Api Details By Project Id
     @Override
     public List<ApiDetailsResponse> getApiDetailsByProjectId(Long projectId) {
+        access.requireProject(projectId);
 
         return apiDetailsRepository.findByProjectId(projectId).stream()
                 .map(this::mapToResponse)
@@ -60,7 +67,7 @@ public class ApiDetailsServiceImpl implements ApiDetailsService {
     @Override
     public ApiDetailsResponse getApiDetailsById(Long id) {
 
-        ApiDetails apiDetails = apiDetailsRepository.findById(id)
+        ApiDetails apiDetails = apiDetailsRepository.findByIdAndOwner(id, access.userId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Api details not found with id : " + id));
 
@@ -70,8 +77,9 @@ public class ApiDetailsServiceImpl implements ApiDetailsService {
     // Update Api Details
     @Override
     public ApiDetailsResponse updateApiDetails(Long id, ApiDetailsRequest request) {
+        access.requireProject(request.getProjectId());
 
-        ApiDetails apiDetails = apiDetailsRepository.findById(id)
+        ApiDetails apiDetails = apiDetailsRepository.findByIdAndOwner(id, access.userId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Api details not found with id : " + id));
 
@@ -92,7 +100,7 @@ public class ApiDetailsServiceImpl implements ApiDetailsService {
     @Override
     public void deleteApiDetails(Long id) {
 
-        ApiDetails apiDetails = apiDetailsRepository.findById(id)
+        ApiDetails apiDetails = apiDetailsRepository.findByIdAndOwner(id, access.userId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Api details not found with id : " + id));
 

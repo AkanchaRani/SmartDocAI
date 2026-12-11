@@ -1,16 +1,10 @@
 // api.js - handles API Documentation CRUD page
 
-requireLogin();
-showLoggedInUser();
-
 async function loadProjectsIntoDropdown() {
 
-    const user = JSON.parse(localStorage.getItem("smartdocai_user"));
+    const user = await requireLogin();
 
-    if (!user) {
-        window.location.href = "login.html";
-        return;
-    }
+    if (!user) return;
 
     const result = await apiGet("/projects/user/" + user.id);
 
@@ -51,10 +45,10 @@ async function loadApis() {
         const row = document.createElement("tr");
 
         row.innerHTML =
-            "<td>" + api.apiName + "</td>" +
-            "<td>" + api.method + "</td>" +
-            "<td>" + api.endpoint + "</td>" +
-            "<td>" + (api.description || "-") + "</td>" +
+            "<td>" + escapeHtml(api.apiName) + "</td>" +
+            "<td>" + escapeHtml(api.method) + "</td>" +
+            "<td>" + escapeHtml(api.endpoint) + "</td>" +
+            "<td>" + escapeHtml((api.description || "-")) + "</td>" +
             '<td class="action-links">' +
             '<button class="btn btn-small" onclick="editApi(' + api.id + ')">Edit</button>' +
             '<button class="btn btn-small btn-danger" onclick="deleteApi(' + api.id + ')">Delete</button>' +
@@ -98,7 +92,7 @@ async function saveApi() {
     if (result.success) {
 
         messageBox.innerHTML =
-            '<div class="message success">' + result.message + '</div>';
+            '<div class="message success">' + escapeHtml(result.message) + '</div>';
 
         resetForm();
         loadApis();

@@ -1,9 +1,7 @@
-requireLogin();
-showLoggedInUser();
-
 async function loadDashboard() {
 
-    const user = JSON.parse(localStorage.getItem("smartdocai_user"));
+    const user = await requireLogin();
+    if (!user) return;
 
     const result = await apiGet("/dashboard/summary/" + user.id);
 
@@ -33,10 +31,10 @@ async function loadDashboard() {
         const row = document.createElement("tr");
 
         row.innerHTML =
-            "<td>" + project.projectName + "</td>" +
-            "<td>" + (project.technology || "-") + "</td>" +
-            "<td>" + project.status + "</td>" +
-            "<td>" + project.createdDate + "</td>";
+            "<td>" + escapeHtml(project.projectName) + "</td>" +
+            "<td>" + escapeHtml((project.technology || "-")) + "</td>" +
+            "<td>" + escapeHtml(project.status) + "</td>" +
+            "<td>" + escapeHtml(project.createdDate) + "</td>";
 
         tbody.appendChild(row);
 

@@ -1,6 +1,7 @@
 package com.akancha.smartdocai.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "users")
@@ -15,7 +16,11 @@ public class User {
     @Column(unique = true)
     private String email;
 
+    @JsonIgnore
     private String password;
+
+    @JsonIgnore
+    private Boolean passwordHashed;
 
     private String role;
 
@@ -60,6 +65,14 @@ public class User {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public Boolean getPasswordHashed() {
+        return passwordHashed;
+    }
+
+    public void setPasswordHashed(Boolean passwordHashed) {
+        this.passwordHashed = passwordHashed;
     }
 
     public String getRole() {

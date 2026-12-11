@@ -1,13 +1,16 @@
 package com.akancha.smartdocai.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class LoginRequest {
 
     @NotBlank(message = "Email cannot be empty")
+    @Size(max = 255)
     private String email;
 
     @NotBlank(message = "Password cannot be empty")
+    @Size(max = 255)
     private String password;
 
     public LoginRequest() {

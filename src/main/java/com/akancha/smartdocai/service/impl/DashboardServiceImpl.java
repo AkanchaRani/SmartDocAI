@@ -6,18 +6,24 @@ import com.akancha.smartdocai.entity.Project;
 import com.akancha.smartdocai.repository.GeneratedDocumentRepository;
 import com.akancha.smartdocai.repository.ProjectRepository;
 import com.akancha.smartdocai.service.DashboardService;
+import com.akancha.smartdocai.service.WorkspaceAccess;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
+@Transactional
 public class DashboardServiceImpl implements DashboardService {
 
+    private final WorkspaceAccess access;
     private final ProjectRepository projectRepository;
     private final GeneratedDocumentRepository generatedDocumentRepository;
 
     public DashboardServiceImpl(ProjectRepository projectRepository,
-                                GeneratedDocumentRepository generatedDocumentRepository) {
+                                GeneratedDocumentRepository generatedDocumentRepository,
+                                WorkspaceAccess access) {
+        this.access = access;
 
         this.projectRepository = projectRepository;
         this.generatedDocumentRepository = generatedDocumentRepository;
@@ -26,11 +32,12 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     public DashboardResponse getDashboardSummary(Long userId) {
 
+        access.requireUser(userId);
         List<Project> recentProjects = projectRepository.findByUserId(userId);
 
         long totalProjects = recentProjects.size();
 
-        long totalDocuments = generatedDocumentRepository.count();
+        long totalDocuments = generatedDocumentRepository.countByOwner(userId);
 
         List<ProjectResponse> projectResponses = recentProjects.stream()
                 .map(project -> new ProjectResponse(

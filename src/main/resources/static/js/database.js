@@ -1,16 +1,10 @@
 // database.js - handles Database Schema CRUD page
 
-requireLogin();
-showLoggedInUser();
-
 async function loadProjectsIntoDropdown() {
 
-    const user = JSON.parse(localStorage.getItem("smartdocai_user"));
+    const user = await requireLogin();
 
-    if (!user) {
-        window.location.href = "login.html";
-        return;
-    }
+    if (!user) return;
 
     const result = await apiGet("/projects/user/" + user.id);
 
@@ -51,10 +45,10 @@ async function loadTables() {
         const row = document.createElement("tr");
 
         row.innerHTML =
-            "<td>" + table.tableName + "</td>" +
-            "<td>" + (table.columns || "-") + "</td>" +
-            "<td>" + (table.primaryKey || "-") + "</td>" +
-            "<td>" + (table.foreignKey || "-") + "</td>" +
+            "<td>" + escapeHtml(table.tableName) + "</td>" +
+            "<td>" + escapeHtml((table.columns || "-")) + "</td>" +
+            "<td>" + escapeHtml((table.primaryKey || "-")) + "</td>" +
+            "<td>" + escapeHtml((table.foreignKey || "-")) + "</td>" +
             '<td class="action-links">' +
             '<button class="btn btn-small" onclick="editTable(' + table.id + ')">Edit</button>' +
             '<button class="btn btn-small btn-danger" onclick="deleteTable(' + table.id + ')">Delete</button>' +
@@ -97,7 +91,7 @@ async function saveTable() {
     if (result.success) {
 
         messageBox.innerHTML =
-            '<div class="message success">' + result.message + '</div>';
+            '<div class="message success">' + escapeHtml(result.message) + '</div>';
 
         resetForm();
         loadTables();

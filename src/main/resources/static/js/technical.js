@@ -1,16 +1,10 @@
 // technical.js - handles Technical Information CRUD page
 
-requireLogin();
-showLoggedInUser();
-
 async function loadProjectsIntoDropdown() {
 
-    const user = JSON.parse(localStorage.getItem("smartdocai_user"));
+    const user = await requireLogin();
 
-    if (!user) {
-        window.location.href = "login.html";
-        return;
-    }
+    if (!user) return;
 
     const result = await apiGet("/projects/user/" + user.id);
     const select = document.getElementById("projectSelect");
@@ -50,9 +44,9 @@ async function loadTechnicalInfo() {
         const row = document.createElement("tr");
 
         row.innerHTML =
-            "<td>" + (info.features || "-") + "</td>" +
-            "<td>" + (info.requirements || "-") + "</td>" +
-            "<td>" + (info.technologyStack || "-") + "</td>" +
+            "<td>" + escapeHtml((info.features || "-")) + "</td>" +
+            "<td>" + escapeHtml((info.requirements || "-")) + "</td>" +
+            "<td>" + escapeHtml((info.technologyStack || "-")) + "</td>" +
             '<td class="action-links">' +
             '<button class="btn btn-small" onclick="editInfo(' + info.id + ')">Edit</button>' +
             '<button class="btn btn-small btn-danger" onclick="deleteInfo(' + info.id + ')">Delete</button>' +
@@ -95,7 +89,7 @@ async function saveTechnicalInfo() {
     if (result.success) {
 
         messageBox.innerHTML =
-            '<div class="message success">' + result.message + '</div>';
+            '<div class="message success">' + escapeHtml(result.message) + '</div>';
 
         resetForm();
         loadTechnicalInfo();

@@ -7,6 +7,8 @@ import com.akancha.smartdocai.service.DocumentGeneratorService;
 import com.akancha.smartdocai.service.PdfExportService;
 import com.akancha.smartdocai.service.ProjectService;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
+import java.nio.charset.StandardCharsets;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -54,11 +56,11 @@ public class DocumentGenerationController {
 
         byte[] pdfBytes = pdfExportService.exportToPdf(project.getProjectName(), document.getContent());
 
-        String fileName = project.getProjectName().replaceAll("\\s+", "_") + "_documentation.pdf";
+        String fileName = project.getProjectName().replaceAll("[\\p{Cntrl}/\\\\]", "_").replaceAll("\\s+", "_") + "_documentation.pdf";
 
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileName)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fileName, StandardCharsets.UTF_8).build().toString())
                 .body(pdfBytes);
     }
 }

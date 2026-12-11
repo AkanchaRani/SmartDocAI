@@ -279,41 +279,22 @@ git clone https://github.com/AkanchaRani/SmartDocAI.git
 cd SmartDocAI
 ```
 
-### Configure Database
+### Configure and run
 
-Update your MySQL username and password in:
+Use Java 21 or newer and MySQL. Create a database for a fresh install, or use the existing SmartDocAI database to retain its records. Set these variables in PowerShell with your local values. The `.env.example` file lists the supported variables. Spring Boot reads the process environment.
 
-```
-application.properties
-```
-
-Example:
-
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/smartdocai
-spring.datasource.username=root
-spring.datasource.password=your_password
+```powershell
+$env:SMARTDOC_DB_URL = 'jdbc:mysql://localhost:3306/smartdocai'
+$env:SMARTDOC_DB_USER = '<database user>'
+$env:SMARTDOC_DB_PASSWORD = '<database password>'
+.\mvnw.cmd spring-boot:run
 ```
 
-### Build Project
+Open http://localhost:8080 and sign in to select SmartDocAI or Autonomous AI Worker. Set `SMARTDOC_SECURE_COOKIE=true` for an HTTPS deployment. Run `.\mvnw.cmd test` for tests against a synthetic in-memory database.
 
-```bash
-mvn clean install
-```
+For an existing database, back it up securely, rotate any previously committed database credential, and stop all older app instances before starting this version. Hibernate adds the nullable `password_hashed` column. Startup converts legacy passwords to BCrypt in committed batches and preserves IDs, roles, and linked records. Accounts with passwords over BCrypt's byte limit use SHA-256 before BCrypt. Legacy rows without a password require account recovery. If startup is interrupted, restart this version with the same database to resume. Keep any pre-migration backups restricted because they contain plaintext passwords.
 
-### Run Application
-
-```bash
-mvn spring-boot:run
-```
-
-Application will run on:
-
-```
-http://localhost:8080
-```
-
----
+Signing in returns no credentials and establishes a server-side session. API clients should fetch `GET /auth/csrf`, retain the session cookie, and send the returned header and token for POST, PUT, and DELETE. Fetch a fresh token after login. User routes are scoped to the signed-in account, and documentation routes are scoped to its projects.
 
 # 👩‍💻 Developer
 

@@ -2,63 +2,29 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>SmartDocAI Register</title>
-
-    <link rel="stylesheet" href="css/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create account | SmartDocAI</title>
+    <link rel="stylesheet" href="/css/workspaces.css">
+    <script src="/js/common.js" defer></script>
+    <script src="/js/register.js" defer></script>
 </head>
-
-<body>
-
-<div class="login-container">
-
-    <h1>SmartDocAI Register</h1>
-
-    <div id="message"></div>
-
-    <form id="registerForm">
-
-        <label>Name</label>
-        <input
-                type="text"
-                id="name"
-                placeholder="Enter your name"
-                required>
-
-        <label>Email</label>
-        <input
-                type="email"
-                id="email"
-                placeholder="Enter your email"
-                required>
-
-        <label>Password</label>
-        <input
-                type="password"
-                id="password"
-                placeholder="Enter password"
-                required>
-
-        <label>Confirm Password</label>
-        <input
-                type="password"
-                id="confirmPassword"
-                placeholder="Confirm password"
-                required>
-
-        <button type="submit">
-            Register
-        </button>
-
+<body class="auth-page">
+<main class="panel auth-panel">
+    <p class="brand">SmartDocAI</p>
+    <h1>Create account</h1>
+    <form id="authForm">
+        <label for="name">Name</label>
+        <input id="name" autocomplete="name" maxlength="255" required>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" maxlength="255" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="new-password" maxlength="255" minlength="8" required>
+        <label for="confirmPassword">Confirm password</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password" maxlength="255" required>
+        <button class="primary" type="submit">Create account</button>
     </form>
-
-    <p style="margin-top:15px;text-align:center;">
-        Already have an account?
-        <a href="login.html">Login</a>
-    </p>
-
-</div>
-
-<script src="js/register.js"></script>
-
+    <p id="authMessage" class="form-message" role="status"></p>
+    <p>Already have an account? <a href="/login.html">Sign in</a></p>
+</main>
 </body>
 </html>

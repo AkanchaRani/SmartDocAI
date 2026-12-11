@@ -7,17 +7,18 @@ import jakarta.validation.constraints.Size;
 public class UserRequest {
 
     @NotBlank(message = "Name cannot be empty")
+    @Size(max = 255)
     private String name;
 
     @NotBlank(message = "Email cannot be empty")
     @Email(message = "Enter a valid email")
+    @Size(max = 255)
     private String email;
 
     @NotBlank(message = "Password cannot be empty")
-    @Size(min = 6, message = "Password must be at least 6 characters")
+    @Size(min = 8, max = 255, message = "Use 8 to 255 characters")
     private String password;
 
-    @NotBlank(message = "Role cannot be empty")
     private String role;
 
     public UserRequest() {

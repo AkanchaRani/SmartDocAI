@@ -6,16 +6,24 @@ import com.akancha.smartdocai.entity.User;
 import com.akancha.smartdocai.exception.ResourceNotFoundException;
 import com.akancha.smartdocai.repository.UserRepository;
 import com.akancha.smartdocai.service.UserService;
+import com.akancha.smartdocai.service.WorkspaceAccess;
+import com.akancha.smartdocai.service.PasswordStorage;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
+@Transactional
 public class UserServiceImpl implements UserService {
 
+    private final WorkspaceAccess access;
+    private final PasswordStorage passwords;
     private final UserRepository userRepository;
 
-    public UserServiceImpl(UserRepository userRepository) {
+    public UserServiceImpl(UserRepository userRepository, PasswordStorage passwords, WorkspaceAccess access) {
+        this.passwords = passwords;
+        this.access = access;
         this.userRepository = userRepository;
     }
 
@@ -27,8 +35,9 @@ public class UserServiceImpl implements UserService {
 
         user.setName(request.getName());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
-        user.setRole(request.getRole());
+        user.setPassword(passwords.encode(request.getPassword()));
+        user.setPasswordHashed(true);
+        user.setRole("USER");
 
         User savedUser = userRepository.save(user);
 
@@ -36,7 +45,7 @@ public class UserServiceImpl implements UserService {
                 savedUser.getId(),
                 savedUser.getName(),
                 savedUser.getEmail(),
-                savedUser.getRole()
+                "USER"
         );
     }
 
@@ -44,31 +53,23 @@ public class UserServiceImpl implements UserService {
     @Override
     public List<UserResponse> getAllUsers() {
 
-        List<User> users = userRepository.findAll();
-
-        return users.stream()
-                .map(user -> new UserResponse(
-                        user.getId(),
-                        user.getName(),
-                        user.getEmail(),
-                        user.getRole()
-                ))
-                .toList();
+        return List.of(getUserById(access.userId()));
     }
 
     // Get User By Id
     @Override
     public UserResponse getUserById(Long id) {
 
+        access.requireUser(id);
         User user = userRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found with id : " + id));
+                        new ResourceNotFoundException("User not found"));
 
         return new UserResponse(
                 user.getId(),
                 user.getName(),
                 user.getEmail(),
-                user.getRole()
+                "USER"
         );
     }
 
@@ -76,14 +77,15 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse updateUser(Long id, UserRequest request) {
 
+        access.requireUser(id);
         User user = userRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found with id : " + id));
+                        new ResourceNotFoundException("User not found"));
 
         user.setName(request.getName());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
-        user.setRole(request.getRole());
+        user.setPassword(passwords.encode(request.getPassword()));
+        user.setPasswordHashed(true);
 
         User updatedUser = userRepository.save(user);
 
@@ -91,7 +93,7 @@ public class UserServiceImpl implements UserService {
                 updatedUser.getId(),
                 updatedUser.getName(),
                 updatedUser.getEmail(),
-                updatedUser.getRole()
+                "USER"
         );
     }
 
@@ -99,9 +101,10 @@ public class UserServiceImpl implements UserService {
     @Override
     public void deleteUser(Long id) {
 
+        access.requireUser(id);
         User user = userRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found with id : " + id));
+                        new ResourceNotFoundException("User not found"));
 
         userRepository.delete(user);
     }

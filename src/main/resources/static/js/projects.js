@@ -1,16 +1,10 @@
 // projects.js - handles Project Management CRUD page
 
-requireLogin();
-showLoggedInUser();
-
 async function loadProjects() {
 
-    const loggedInUser = JSON.parse(localStorage.getItem("smartdocai_user"));
+    const loggedInUser = await requireLogin();
 
-    if (!loggedInUser) {
-        window.location.href = "login.html";
-        return;
-    }
+    if (!loggedInUser) return;
 
     const result = await apiGet("/projects/user/" + loggedInUser.id);
 
@@ -27,12 +21,12 @@ async function loadProjects() {
         const row = document.createElement("tr");
 
         row.innerHTML =
-            "<td>" + project.id + "</td>" +
-            "<td>" + project.projectName + "</td>" +
-            "<td>" + (project.technology || "-") + "</td>" +
-            "<td>" + (project.version || "-") + "</td>" +
-            "<td>" + project.status + "</td>" +
-            "<td>" + (project.createdDate || "-") + "</td>" +
+            "<td>" + escapeHtml(project.id) + "</td>" +
+            "<td>" + escapeHtml(project.projectName) + "</td>" +
+            "<td>" + escapeHtml((project.technology || "-")) + "</td>" +
+            "<td>" + escapeHtml((project.version || "-")) + "</td>" +
+            "<td>" + escapeHtml(project.status) + "</td>" +
+            "<td>" + escapeHtml((project.createdDate || "-")) + "</td>" +
             '<td class="action-links">' +
             '<button class="btn btn-small" onclick="editProject(' + project.id + ')">Edit</button> ' +
             '<button class="btn btn-small btn-danger" onclick="deleteProject(' + project.id + ')">Delete</button>' +
@@ -44,12 +38,9 @@ async function loadProjects() {
 
 async function saveProject() {
 
-    const loggedInUser = JSON.parse(localStorage.getItem("smartdocai_user"));
+    const loggedInUser = await requireLogin();
 
-    if (!loggedInUser) {
-        alert("Please login first.");
-        return;
-    }
+    if (!loggedInUser) return;
 
     const id = document.getElementById("projectId").value;
 
@@ -75,7 +66,7 @@ async function saveProject() {
     if (result.success) {
 
         messageBox.innerHTML =
-            '<div class="message success">' + result.message + '</div>';
+            '<div class="message success">' + escapeHtml(result.message) + '</div>';
 
         resetForm();
         loadProjects();
@@ -83,7 +74,7 @@ async function saveProject() {
     } else {
 
         messageBox.innerHTML =
-            '<div class="message error">' + result.message + '</div>';
+            '<div class="message error">' + escapeHtml(result.message) + '</div>';
     }
 }
 

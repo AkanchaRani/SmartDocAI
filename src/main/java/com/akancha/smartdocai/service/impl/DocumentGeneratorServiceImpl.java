@@ -10,29 +10,31 @@ import com.akancha.smartdocai.exception.ResourceNotFoundException;
 import com.akancha.smartdocai.repository.ApiDetailsRepository;
 import com.akancha.smartdocai.repository.DatabaseTableRepository;
 import com.akancha.smartdocai.repository.GeneratedDocumentRepository;
-import com.akancha.smartdocai.repository.ProjectRepository;
 import com.akancha.smartdocai.repository.TechnicalInfoRepository;
 import com.akancha.smartdocai.service.DocumentGeneratorService;
+import com.akancha.smartdocai.service.WorkspaceAccess;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@Transactional
 public class DocumentGeneratorServiceImpl implements DocumentGeneratorService {
 
-    private final ProjectRepository projectRepository;
+    private final WorkspaceAccess access;
     private final ApiDetailsRepository apiDetailsRepository;
     private final DatabaseTableRepository databaseTableRepository;
     private final TechnicalInfoRepository technicalInfoRepository;
     private final GeneratedDocumentRepository generatedDocumentRepository;
 
-    public DocumentGeneratorServiceImpl(ProjectRepository projectRepository,
+    public DocumentGeneratorServiceImpl(WorkspaceAccess access,
                                          ApiDetailsRepository apiDetailsRepository,
                                          DatabaseTableRepository databaseTableRepository,
                                          TechnicalInfoRepository technicalInfoRepository,
                                          GeneratedDocumentRepository generatedDocumentRepository) {
-        this.projectRepository = projectRepository;
+        this.access = access;
         this.apiDetailsRepository = apiDetailsRepository;
         this.databaseTableRepository = databaseTableRepository;
         this.technicalInfoRepository = technicalInfoRepository;
@@ -45,9 +47,7 @@ public class DocumentGeneratorServiceImpl implements DocumentGeneratorService {
     @Override
     public GeneratedDocumentResponse generateDocumentation(Long projectId) {
 
-        Project project = projectRepository.findById(projectId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Project not found with id : " + projectId));
+        Project project = access.requireProject(projectId);
 
         List<ApiDetails> apiList = apiDetailsRepository.findByProjectId(projectId);
         List<DatabaseTable> tableList = databaseTableRepository.findByProjectId(projectId);
@@ -71,6 +71,7 @@ public class DocumentGeneratorServiceImpl implements DocumentGeneratorService {
     // Get Latest Documentation For A Project
     @Override
     public GeneratedDocumentResponse getLatestDocumentation(Long projectId) {
+        access.requireProject(projectId);
 
         GeneratedDocument document = generatedDocumentRepository
                 .findTopByProjectIdOrderByGeneratedDateDesc(projectId)

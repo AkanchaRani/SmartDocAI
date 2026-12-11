@@ -1,16 +1,10 @@
 // generate.js - handles AI Documentation Generator page
 
-requireLogin();
-showLoggedInUser();
-
 async function loadProjectsIntoDropdown() {
 
-    const user = JSON.parse(localStorage.getItem("smartdocai_user"));
+    const user = await requireLogin();
 
-    if (!user) {
-        window.location.href = "login.html";
-        return;
-    }
+    if (!user) return;
 
     const result = await apiGet("/projects/user/" + user.id);
 
@@ -55,7 +49,7 @@ async function generateDocumentation() {
     document.getElementById("resultBox").classList.remove("hidden");
 
     document.getElementById("downloadBtn").onclick = function () {
-        window.location.href = API_BASE_URL + "/generate/pdf/" + projectId;
+        window.location.href = "/generate/pdf/" + projectId;
     };
 }
 

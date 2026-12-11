@@ -1,7 +1,6 @@
 package com.akancha.smartdocai.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 public class ProjectRequest {
 
@@ -17,7 +16,6 @@ public class ProjectRequest {
     @NotBlank(message = "Status cannot be empty")
     private String status;
 
-    @NotNull(message = "User id is required")
     private Long userId;
 
     public ProjectRequest() {
