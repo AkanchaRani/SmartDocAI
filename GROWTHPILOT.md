@@ -1,4 +1,4 @@
-# GrowthPilot AI · Phase 2
+# GrowthPilot AI
 
 ## Business goal
 
@@ -29,7 +29,7 @@ An authenticated session supplies the owner ID. Services check ownership of the 
 
 Inactivity starts when the latest purchase reaches the configured number of days (default 30). A customer without purchase history stays in a separate category. Retrieval prioritizes recent open product enquiries, then recent purchase lines. Ties use record IDs for deterministic ordering. Up to ten recent receipts, open enquiries and interactions are linked to each summary. A catalogue price and positive stock observation at most seven days old are required for an item match. Stale questions, contradictory preferences, opt-outs and missing records carry explicit reasons. Reviewers can correct the source records and refresh.
 
-Policies belong to one business. Add plain text or explicitly copy the latest generated document from one of the owner's SmartDocAI projects. A copy keeps its source document ID and date. Other technical documents are never automatically included. Customer, receipt, enquiry, policy and interaction IDs are the references available to a future worker for memory and provenance. A Phase 3 execution log would need to reference these IDs and record decisions, approvals, retries and outcomes. Phase 2 performs no autonomous execution.
+Policies belong to one business. Add plain text or explicitly copy the latest generated document from one of the owner's SmartDocAI projects. A copy keeps its source document ID and date. Other technical documents are never automatically included. Customer, receipt, enquiry, policy and interaction IDs are the references available to a future worker for memory and provenance. The Phase 3 worker records its decisions, approvals, retries and outcomes against these references.
 
 ## API
 
@@ -56,3 +56,43 @@ All paths below are relative to `/api/growthworker/businesses`. Responses use th
 - All 12 tests passed on H2 and on an isolated MySQL 8.0.46 instance. A schema query confirmed that growth_policy.content uses TEXT. A generated SmartDocAI document was copied into an owned store policy and its full text was checked.
 - Headless Edge exercised registration, both workspaces, catalogue and customer edits, receipts, enquiries, interactions, stock exclusions, goal changes, policy creation and import, PDF output and logout against the executable JAR. The first walkthrough found failed favicon requests. The repeated walkthrough recorded zero browser console errors or HTTP error responses. All seven GrowthPilot views fit at 390, 768 and 1280 CSS pixels in English and Hindi.
 - Standard Maven packaging remains open. The test phase passed, but Maven Central was inaccessible and the local cache lacked dependencies for maven-jar-plugin 3.4.2. The executable used for the walkthrough was assembled from the compiled classes and runtime dependencies with Spring Boot Repackager 3.5.16.
+
+## Phase 3 worker
+
+Open **Worker** in the grocery workspace. Starting a run gives the scheduler permission to analyze that store. The merchant can close the browser. Each run can prepare one intervention and record one simulated interaction. A later receipt supplies a measurable outcome. The worker does not generate purchases, infer revenue or attribute a return to the intervention.
+
+### Inference modes
+
+| GROWTH_MODEL_BACKEND | Planner | Required service |
+|---|---|---|
+| reference (default) | Deterministic comparison. Select the highest-ranked eligible option and its first supported source. | None |
+| ollama | Schema-constrained POST to /api/chat | A locally served model |
+| llamacpp | JSON-schema chat completion at /v1/chat/completions | A locally served compatible model |
+
+Set GROWTH_MODEL_NAME to the installed model name and GROWTH_MODEL_PORT to its local listening port. Both adapters use loopback HTTP. GROWTH_MODEL_TIMEOUT_MS defaults to 25000 and accepts 50–30000. No model download, remote API key or paid call is part of startup. The planner identity is saved with each run. A configured model failure ends or retries that same run. Switching modes requires an explicit configuration change. Live inference quality, latency and comparison against the reference planner remain unmeasured.
+
+### Handoffs and permissions
+
+| Actor | Input and permitted work | Durable result |
+|---|---|---|
+| Context and opportunity analysis | Read the owned store, goal window, prior-buyer cohort, consent, receipts, recent enquiries, notes, catalogue and policies. Remove already-returned buyers and customers handled in this goal window. | Timestamped evidence for up to five customer/product choices, or a stopping reason |
+| Planner | Choose a supplied option and an enquiry or purchase basis, or stop. The model receives record data as untrusted text. It has no SQL or messaging interface. | Validated choice and provider identity |
+| Policy and approval checks | Check the selected source and generate the draft using its recorded product and price. Store policy titled BLOCK_FOLLOWUP vetoes outreach. Other policy text and notes need owner review. Policies exceeding the review budget stop planning. | Draft, evidence, pause state and explicit owner decision |
+| Authorized execution | Re-read the store under its write lock. Changes to the goal, measurement, policy set or selected evidence invalidate approval. | One synthetic interaction, a scoped action key and audit events committed together |
+| Outcome evaluation | Recalculate the original goal from receipts. Check the selected customer for a purchase on a later recorded date. | Counts, evaluation date, later receipt ID when present, and next step |
+
+The Java scheduler uses the existing Spring and MySQL stack. An external orchestration service would add another source of run state. New tables growth_worker_run and growth_worker_event keep state and chronological tool activity. The main path is PENDING → ANALYZING → PLANNING → AWAITING_APPROVAL → EXECUTING → COMPLETED. A run can also end FAILED or REJECTED. Pause is a persisted flag. Approval and rejection use the owner's authenticated session and CSRF token. Model calls happen outside database transactions.
+
+A start request carries a UUID so retrying the same request returns the same run. A store has one active run at a time. The scheduler claims planning with a 45-second lease and a maximum of three attempts, including interrupted attempts. Transient provider errors wait five and ten seconds before retries. Invalid plans stop immediately. A database uniqueness constraint prevents a second action for the same store, customer and goal window. Rejection suppresses another proposal for that customer in that period. Starting a new run rechecks outcomes for the most recent 20 runs. The merchant can also reassess an individual completed follow-up.
+
+The run API is under /api/growthworker/businesses/{business}/runs. POST starts a run with requestKey. GET lists history and GET /{id} returns the plan and timeline. POST /{id}/pause, /resume, /approve, /reject and /reassess apply the corresponding commands. Approval requires policiesReviewed=true. Raw business text remains subject to human policy interpretation. Same-day receipts cannot establish event order because the receipts store dates only.
+
+
+### Phase 3 experiments
+
+- The suite passed all 21 tests with the H2 configuration and all 21 with the isolated MySQL 8.0.46 configuration. The protocol tests use a controlled HTTP server. The restart test closes and recreates Spring against the same temporary file-backed H2 database in both configurations. The recovered approval produced exactly one interaction.
+- Against the running MySQL application, a real scheduler using the reference planner reached approval, executed once and waited for later receipts. Replaying the start and approval did not duplicate the interaction. The original goal stayed at 4 returning buyers out of 8. A second run scenario invalidated a plan when its product went out of stock. A third rejected the plan. Both ended with zero new interactions.
+- Workflow tests also changed price, consent and policy after approval. All blocked execution. A later synthetic receipt updated the customer's observed outcome while leaving the closed period's rate unchanged. HTTP fixtures exercised structured output, malformed decisions, timeouts and rate limits.
+- A separate application boot selected the actual Ollama adapter and contacted loopback port 11434. The server was unavailable. The worker persisted three attempts and ended FAILED with PROVIDER_UNAVAILABLE and no interaction. No live LLM output was obtained. The successful end-to-end run used the deterministic reference mode.
+- The standard Maven package retry still failed while resolving maven-jar-plugin dependencies from Maven Central, including file-management 3.1.0 and maven-archiver 3.6.2. The runtime demonstration used Maven-compiled classes and the application runtime dependencies. Phase 2's older executable remains a Phase 2 artifact.
+- Headless Edge timed out during direct application navigation. A separate renderer check loaded the application HTML, CSS and JavaScript into Edge and forwarded its API calls to the running MySQL application through a local test bridge. The worker panel passed start, pause, resume, evidence review, approval, simulated execution and reassessment. Both languages fit at 390, 768 and 1280 CSS pixels. The renderer reported zero console errors or HTTP error responses in that check. Direct Phase 3 browser navigation remains unverified.
