@@ -102,3 +102,19 @@ Qwen matched 0/2; reference matched 1/2. Both model responses were valid menu ch
 Standard Maven package is now verified: 22 regular H2 tests passed, zero failures/errors, two opt-in live tests skipped (24 discovered). The executable JAR is 61832765 bytes. The dependency blocker was solved using checksummed official Maven Central artifacts and a rebuild of generated classes. No runtime dependencies or paid services were introduced.
 
 **Successful live model execution.** The latest LiveWorkerWorkflowTests run used the actual llama.cpp/Qwen endpoint, reached AWAITING_APPROVAL with selected option 2 in 13086 ms, and passed. Replayed approvals and duplicate execution steps produced exactly one simulated interaction; the measured returning buyers stayed four. The model quality comparison remains 0/2 and is reported separately.
+
+### Final packaged MySQL execution traces
+
+These events were captured from the live HTTP run history on the standard packaged JAR and a newly isolated MySQL schema. The reference planner was deliberately selected for the three reproducible execution cases.
+
+- Success, delta 1: START → READ_GOAL → RETRIEVE_CONTEXT → CHECK_CATALOGUE → CHECK_PERMISSION → CHECK_POLICIES → PRIORITIZE_COHORT → PLAN_ATTEMPT → BASIS_ENQUIRY → PREPARE_FOLLOWUP → REQUEST_APPROVAL → OWNER_APPROVED → SIMULATE_FOLLOWUP → RECORD_SIMULATED_INTERACTION → MEASURE_GOAL → AWAIT_NEW_RECEIPTS.
+- Stock changed, delta 0: START → READ_GOAL → RETRIEVE_CONTEXT → CHECK_CATALOGUE → CHECK_PERMISSION → CHECK_POLICIES → PRIORITIZE_COHORT → PLAN_ATTEMPT → BASIS_ENQUIRY → PREPARE_FOLLOWUP → REQUEST_APPROVAL → EVIDENCE_CHANGED.
+- Rejected, delta 0: START → READ_GOAL → RETRIEVE_CONTEXT → CHECK_CATALOGUE → CHECK_PERMISSION → CHECK_POLICIES → PRIORITIZE_COHORT → PLAN_ATTEMPT → BASIS_ENQUIRY → PREPARE_FOLLOWUP → REQUEST_APPROVAL → OWNER_REJECTED.
+
+The standard JAR started successfully and served all three API scenarios. The live Qwen H2 integration test is a separate genuine model-powered success.
+
+### Browser verification status
+
+The final standard JAR was served on two fresh isolated MySQL instances and both sets of HTTP scenarios passed. Fresh direct Edge and Chrome automation failed before navigation because the DevTools endpoint never started (Chrome crashpad pipe failure). Therefore the latest direct browser walkthrough is incomplete. Earlier Phase 2 direct Edge tests verified the login, workspace switch, SmartDocAI document/PDF flow and seven GrowthPilot views. Earlier Phase 3 renderer tests through the local HTTP bridge verified worker controls and English/Hindi layouts at 390, 768 and 1280 pixels with no console or HTTP errors. Those earlier results predate the final inference/memory backend change; the frontend itself is unchanged.
+
+The recorded direct-browser blockers and the 0/2 model quality score are limitations to disclose in the final demo. Do not claim that the model reliably interprets policies or that a real customer returned because of an intervention.
