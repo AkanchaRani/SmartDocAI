@@ -75,9 +75,10 @@ class WorkerContext {
         return goal.startsOn()+"/"+goal.endsOn()+"/"+customer;
     }
 
-    static String draft(Option option,LocalDate asOf) {
+    static String draft(Option option,LocalDate asOf,String basis) {
         var item=option.product().details();
-        return "Synthetic follow-up: "+item.name()+" was listed at INR "+item.price().toPlainString()
+        String reason=basis.equals("ENQUIRY") ? "You asked about " : "Your earlier purchase included ";
+        return "Synthetic follow-up: "+reason+item.name()+". This item was listed at INR "+item.price().toPlainString()
                 +" with stock recorded on "+item.observedOn()+". Store records through "+asOf+".";
     }
 }

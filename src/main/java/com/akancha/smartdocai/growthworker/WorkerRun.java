@@ -39,6 +39,9 @@ class WorkerRun extends BusinessRecord {
 }
 
 interface WorkerRuns extends JpaRepository<WorkerRun,Long> {
+    @org.springframework.data.jpa.repository.Lock(LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select r from WorkerRun r where r.id=:id")
+    Optional<WorkerRun> lockForFailure(long id);
     Optional<WorkerRun> findByBusinessIdAndRequestKey(Long business,String key);
     Optional<WorkerRun> findByBusinessIdAndId(Long business,Long id);
     List<WorkerRun> findTop20ByBusinessIdOrderByIdDesc(Long business);

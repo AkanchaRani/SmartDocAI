@@ -121,19 +121,29 @@ class WorkerWorkflow {
             } else finish(r,FAILED,failure.getMessage());
             return;
         }
-        if(choice!=null && choice.tool().equals("STOP") && choice.option()==0){finish(r,COMPLETED,"PLANNER_STOPPED");return;}
+        if(choice!=null && "STOP".equals(choice.tool()) && choice.option()==0 && "NONE".equals(choice.basis())){finish(r,COMPLETED,"PLANNER_STOPPED");return;}
         var e=evidence(r);
         if(choice==null || !"PREPARE_FOLLOWUP".equals(choice.tool()) || choice.option()<1 || choice.option()>e.options().size()){
             finish(r,FAILED,"INVALID_MODEL_RESPONSE");return;
         }
         r.selected=choice.option();
         var option=e.options().get(r.selected-1);
+        if(option.sources().stream().noneMatch(s->s.type().equals(choice.basis()))) {
+            finish(r,FAILED,"UNSUPPORTED_EVIDENCE");return;
+        }
         r.customerId=option.customer();
-        r.draft=WorkerContext.draft(option,e.asOf());
+        r.draft=WorkerContext.draft(option,e.asOf(),choice.basis());
+        log(r,"BASIS_"+choice.basis());
         if(!current(r)){finish(r,FAILED,"EVIDENCE_CHANGED");return;}
         log(r,"PREPARE_FOLLOWUP");
         r.stage=AWAITING_APPROVAL;
         log(r,"REQUEST_APPROVAL");
+    }
+
+    /** Only the internal dispatcher can close a stale job when its delegation is revoked. */
+    public void abort(long id,WorkerRun.Stage expected,int attempt,String reason) {
+        runs.lockForFailure(id).filter(r->!r.terminal() && r.stage==expected && r.attempts==attempt)
+                .ifPresent(r->finish(r,FAILED,reason));
     }
 
     private void execute(WorkerRun r) {

@@ -24,12 +24,21 @@ class WorkerRunner {
     void tick() {
         var due=runs.due(List.of(WorkerRun.Stage.PENDING,WorkerRun.Stage.ANALYZING,WorkerRun.Stage.PLANNING,
                 WorkerRun.Stage.EXECUTING),Instant.now(),PageRequest.of(0,10));
-        for(long id:due) step(id);
+        for(long id:due) {
+            try {step(id);}
+            catch(org.springframework.dao.DataAccessException ex) {
+                // Recovery is possible once the database can commit a checkpoint again.
+                org.slf4j.LoggerFactory.getLogger(WorkerRunner.class).warn("Database unavailable for worker run {}",id);
+            }
+        }
     }
 
     void step(long id) {
         var run=runs.findById(id).orElseThrow();
-        if(!users.existsById(run.ownerId)) return;
+        if(!users.existsById(run.ownerId)) {
+            workflow.abort(id,run.stage,run.attempts,"OWNER_UNAVAILABLE");
+            return;
+        }
         // The persisted owner comes from the authorized start transaction, never the planner.
         // Each stage checks current ownership again before reading or writing business data.
         var original=SecurityContextHolder.getContext();
@@ -45,6 +54,8 @@ class WorkerRunner {
                 catch(RuntimeException failure){workflow.accept(ticket,null,new WorkerPlanner.Failure("PLANNER_ERROR",false));return;}
                 workflow.accept(ticket,choice,null);
             }
+        } catch(RuntimeException ex) {
+            workflow.abort(id,run.stage,run.attempts,"WORKFLOW_ERROR");
         } finally {SecurityContextHolder.setContext(original);}
     }
 }

@@ -109,7 +109,7 @@ class WorkerWorkflowTests {
     }
 
     @Test void invalidToolAndUnavailableProviderFailWithoutFallback(){
-        doReturn(new WorkerPlanner.Choice("EXECUTE",1)).when(planner).plan(anyString(),anyInt());
+        doReturn(new WorkerPlanner.Choice("EXECUTE",1,"ENQUIRY")).when(planner).plan(anyString(),anyInt());
         long id=work.start(shop,UUID.randomUUID());runner.step(id);runner.step(id);runner.step(id);
         assertThat(work.detail(shop,id).run().result()).isEqualTo("INVALID_MODEL_RESPONSE");
         doThrow(new WorkerPlanner.Failure("PROVIDER_UNAVAILABLE",true)).when(planner).plan(anyString(),anyInt());
