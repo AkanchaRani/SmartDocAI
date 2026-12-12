@@ -96,3 +96,23 @@ The run API is under /api/growthworker/businesses/{business}/runs. POST starts a
 - A separate application boot selected the actual Ollama adapter and contacted loopback port 11434. The server was unavailable. The worker persisted three attempts and ended FAILED with PROVIDER_UNAVAILABLE and no interaction. No live LLM output was obtained. The successful end-to-end run used the deterministic reference mode.
 - The standard Maven package retry still failed while resolving maven-jar-plugin dependencies from Maven Central, including file-management 3.1.0 and maven-archiver 3.6.2. The runtime demonstration used Maven-compiled classes and the application runtime dependencies. Phase 2's older executable remains a Phase 2 artifact.
 - Headless Edge timed out during direct application navigation. A separate renderer check loaded the application HTML, CSS and JavaScript into Edge and forwarded its API calls to the running MySQL application through a local test bridge. The worker panel passed start, pause, resume, evidence review, approval, simulated execution and reassessment. Both languages fit at 390, 768 and 1280 CSS pixels. The renderer reported zero console errors or HTTP error responses in that check. Direct Phase 3 browser navigation remains unverified.
+
+
+### Local LLM evaluation (December 2026)
+
+The Windows CPU is an Intel Core i3-1115G4 (4 logical processors) with 7.65 GiB physical RAM. Available memory was 0.80 GiB initially and later 0.17 GiB; D: had about 68 GiB free. GPU capacity could not be verified. Neither Ollama nor llama.cpp was installed or responding on the usual loopback ports. Python did not have torch, transformers, llama_cpp or onnxruntime.
+
+The official Qwen2.5-0.5B-Instruct GGUF Q4_K_M weights are 491 MB under Apache 2.0. They are a first CPU-only experiment. Budget roughly 1–2 GiB free RAM for a single modest-context inference server, plus the OS and application, with at least 2 GiB disk space for the model and portable runtime. These are estimates; inference speed and actual peak memory have not been measured. The Apache-licensed 1.5B Instruct Q4_K_M variant is 1.12 GB and would need more memory (roughly 2–4 GiB available for inference). Use the original publisher weights and a trusted MIT-licensed llama.cpp release. These local weights do not require a hosted inference account or API key.
+
+Sources:
+- https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main
+- https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/main
+- https://github.com/ggml-org/llama.cpp/blob/master/LICENSE
+- https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
+
+The model repository metadata was reachable (HTTP 200); the runtime release metadata request failed Windows certificate-revocation validation. No weights or runtime were installed in this check. Live model accuracy and latency remain unknown. The earlier actual Ollama connection attempt failed with PROVIDER_UNAVAILABLE, while controlled HTTP adapter tests passed.
+
+The opt-in LivePlannerEvaluationTests uses LocalModelPlanner and ReferencePlanner with the same two synthetic evidence scenarios. It records actual structured decisions, elapsed inference time, the expected choice and match count. It requires GROWTH_LIVE_EVAL=true, GROWTH_MODEL_BACKEND=llamacpp or ollama, GROWTH_MODEL_NAME and GROWTH_MODEL_PORT for an already-running loopback model. Run the test with Maven's -Dtest=LivePlannerEvaluationTests. A disabled test is reported as skipped. A failed inference is a test failure. No deterministic fallback or mock server is used. The two cases evaluate a recent enquiry and a policy conflict; they are a smoke evaluation, not a statistically representative benchmark.
+
+WorkerPlanner remains provider independent. The LocalModelPlanner bean is selected only for its two supported backends, leaving room to add a separate provider adapter when its eligibility and service requirements are met.
+- Regression verification after provider-selection change: 21 passed, 0 failures, 1 opt-in live evaluation skipped (H2 suite).
