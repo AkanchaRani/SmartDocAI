@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("'${GROWTH_MODEL_BACKEND:reference}' != 'reference'")
 class LocalModelPlanner implements WorkerPlanner {
     private final ObjectMapper json;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();

@@ -1,7 +1,5 @@
 package com.akancha.smartdocai.growthworker;
 
-import java.util.List;
-
 /** The planner can select an evidenced option or stop. Only the harness can call tools. */
 interface WorkerPlanner {
     record Choice(String tool, int option) {}

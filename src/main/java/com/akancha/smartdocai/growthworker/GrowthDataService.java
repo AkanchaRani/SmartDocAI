@@ -130,7 +130,7 @@ class GrowthDataService {
 
     @Transactional
     public Purchase createPurchase(Long businessId, PurchaseInput input) {
-        validateDate(input.purchasedOn(), owned(businessId));
+        validateDate(input.purchasedOn(), lockOwned(businessId));
         CustomerRecord customer = find(customers, businessId, input.customerId(), "Customer");
         var lines = input.lines().stream()
                 .map(line -> new PurchaseLine(find(products, businessId, line.productId(), "Product"), line))
@@ -147,7 +147,7 @@ class GrowthDataService {
 
     @Transactional
     public Enquiry createEnquiry(Long businessId, EnquiryInput input) {
-        validateDate(input.recordedOn(), owned(businessId));
+        validateDate(input.recordedOn(), lockOwned(businessId));
         find(customers, businessId, input.customerId(), "Customer");
         if (input.productId() != null) find(products, businessId, input.productId(), "Product");
         var saved = enquiries.save(new EnquiryRecord(businessId, input));
@@ -170,7 +170,7 @@ class GrowthDataService {
 
     @Transactional
     public Interaction createInteraction(Long businessId, InteractionInput input) {
-        validateDate(input.recordedOn(), owned(businessId));
+        validateDate(input.recordedOn(), lockOwned(businessId));
         find(customers, businessId, input.customerId(), "Customer");
         if (input.channel() == Channel.NONE) throw badRequest("Select the channel used for this interaction.");
         var saved = interactions.save(new InteractionRecord(businessId, input));
@@ -207,7 +207,7 @@ class GrowthDataService {
 
     @Transactional
     public Policy createPolicy(Long businessId, PolicyInput input) {
-        Business business = owned(businessId);
+        Business business = lockOwned(businessId);
         boolean hasText = input.text() != null && !input.text().isBlank();
         if (hasText == (input.smartDocProjectId() != null)) {
             throw badRequest("Supply policy text or choose one owned SmartDocAI project to copy.");
@@ -227,7 +227,7 @@ class GrowthDataService {
                 .orElseThrow(() -> new ResourceNotFoundException("Business not found"));
     }
 
-    private Business lockOwned(Long businessId) {
+    Business lockOwned(Long businessId) {
         return businesses.lockOwned(businessId, access.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("Business not found"));
     }
