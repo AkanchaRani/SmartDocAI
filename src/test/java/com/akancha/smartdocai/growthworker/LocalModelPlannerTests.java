@@ -14,14 +14,18 @@ class LocalModelPlannerTests {
     @Test
     void acceptsOnlyAllowedToolsAndReferences() throws Exception {
         var planner = new LocalModelPlanner(json,"ollama","fixture",11434,1000);
-        assertThat(planner.validate("{\"tool\":\"STOP\",\"basis\":\"NONE\",\"option\":0}",2).tool()).isEqualTo("STOP");
-        for(String bad : new String[]{"{}", "null", "not JSON", "{\"tool\":\"SEND\",\"basis\":\"PURCHASE\",\"option\":1}",
-                "{\"tool\":\"STOP\",\"basis\":\"NONE\",\"option\":0,\"price\":1}", "{\"tool\":\"PREPARE_FOLLOWUP\",\"basis\":\"PURCHASE\",\"option\":3}",
-                "{\"tool\":\"STOP\",\"basis\":\"PURCHASE\",\"option\":1}", "{\"tool\":\"STOP\",\"basis\":\"NONE\",\"option\":0} {}",
-                "{\"tool\":\"SEND\",\"tool\":\"STOP\",\"basis\":\"NONE\",\"option\":0}"}) {
-            assertThatThrownBy(()->planner.validate(bad,2)).isInstanceOf(Exception.class);
+        var choices=planner.decisions(EVIDENCE,1);
+        assertThat(choices).containsExactly(new WorkerPlanner.Choice("STOP",0,"NONE"),
+                new WorkerPlanner.Choice("PREPARE_FOLLOWUP",1,"PURCHASE"));
+        assertThat(planner.select("{\"decision\":\"0\"}",choices).tool()).isEqualTo("STOP");
+        for(String bad : new String[]{"{}", "null", "not JSON", "{\"decision\":\"9\"}",
+                "{\"decision\":0}", "{\"decision\":\"1\",\"price\":1}",
+                "{\"decision\":\"0\"} {}", "{\"decision\":\"0\",\"decision\":\"1\"}"}) {
+            assertThatThrownBy(()->planner.select(bad,choices)).isInstanceOf(Exception.class);
         }
     }
+
+    private static final String EVIDENCE="{\"options\":[{\"sources\":[{\"type\":\"PURCHASE\"}]}]}";
 
     @Test
     void timesOutAnUnresponsiveLocalModel() throws Exception {
@@ -33,14 +37,14 @@ class LocalModelPlannerTests {
         server.start();
         try {
             var planner=new LocalModelPlanner(json,"ollama","fixture",server.getAddress().getPort(),50);
-            assertThatThrownBy(()->planner.plan("{}",1)).hasMessage("PROVIDER_TIMEOUT");
+            assertThatThrownBy(()->planner.plan(EVIDENCE,1)).hasMessage("PROVIDER_TIMEOUT");
         } finally {server.stop(0);}
     }
 
     @Test
     void bothLocalProtocolsUseStructuredOutputAndClassifyRateLimits() throws Exception {
         var server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
-        var choice="{\"tool\":\"PREPARE_FOLLOWUP\",\"basis\":\"PURCHASE\",\"option\":1}";
+        var choice="{\"decision\":\"1\"}";
         server.createContext("/",exchange->{
             var input=json.readTree(exchange.getRequestBody());
             boolean ollama=exchange.getRequestURI().getPath().equals("/api/chat");
@@ -56,10 +60,10 @@ class LocalModelPlannerTests {
         try {
             for(String backend: new String[]{"ollama","llamacpp"}) {
                 var planner=new LocalModelPlanner(json,backend,"fixture",server.getAddress().getPort(),1000);
-                assertThat(planner.plan("synthetic evidence",1).option()).isEqualTo(1);
+                assertThat(planner.plan(EVIDENCE,1).option()).isEqualTo(1);
             }
             var limited=new LocalModelPlanner(json,"ollama","limited",server.getAddress().getPort(),1000);
-            assertThatThrownBy(()->limited.plan("{}",1)).isInstanceOf(WorkerPlanner.Failure.class).hasMessage("RATE_LIMIT");
+            assertThatThrownBy(()->limited.plan(EVIDENCE,1)).isInstanceOf(WorkerPlanner.Failure.class).hasMessage("RATE_LIMIT");
         } finally {server.stop(0);}
     }
 }

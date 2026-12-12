@@ -99,7 +99,7 @@ class WorkerWorkflow {
                 if(!r.planner.equals(planner.name())) {finish(r,FAILED,"PLANNER_CHANGED"); break;}
                 if(r.attempts>=MAX_ATTEMPTS) {finish(r,FAILED,"RETRY_LIMIT"); break;}
                 r.attempts++;
-                r.nextAttempt=Instant.now().plusSeconds(45);
+                r.nextAttempt=Instant.now().plusSeconds(105);
                 log(r,"PLAN_ATTEMPT");
                 return new Ticket(business,id,r.attempts,r.evidence,evidence(r).options().size());
             }

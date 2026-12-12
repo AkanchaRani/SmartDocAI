@@ -16,7 +16,7 @@ class LivePlannerEvaluationTests {
         String backend = required("GROWTH_MODEL_BACKEND");
         String model = required("GROWTH_MODEL_NAME");
         int port = Integer.parseInt(required("GROWTH_MODEL_PORT"));
-        var local = new LocalModelPlanner(json, backend, model, port, 30000);
+        var local = new LocalModelPlanner(json, backend, model, port, 90000);
         var reference = new ReferencePlanner(json);
         var cases = List.of(
                 new Scenario("recent enquiry", """

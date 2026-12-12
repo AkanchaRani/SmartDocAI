@@ -108,6 +108,23 @@ class WorkerWorkflowTests {
         assertThat(work.detail(shop,id).run().interactionId()).isNull();
     }
 
+    @Autowired WorkerMemory memory;
+
+    @Test void retrievesOnlyRelevantOutcomeMemoryWithinOwnedBusiness(){
+        long id=ready();
+        var plan=work.detail(shop,id);
+        var option=plan.evidence().options().get(plan.selected()-1);
+        work.command(shop,id,"approve",true);
+        runner.step(id);
+        var recalled=memory.recall(shop,List.of(option));
+        assertThat(recalled).hasSize(1);
+        assertThat(recalled.getFirst().runId()).isEqualTo(id);
+        assertThat(recalled.getFirst().relationship()).isEqualTo("SAME_CUSTOMER");
+        assertThat(memory.recall(-1L,List.of(option))).isEmpty();
+        assertThat(WorkerMemory.similarity("Wheat flour","wheat flour 5 kg")).isGreaterThan(0.5);
+        assertThat(WorkerMemory.similarity("Rice","Tea")).isZero();
+    }
+
     @Test void invalidToolAndUnavailableProviderFailWithoutFallback(){
         doReturn(new WorkerPlanner.Choice("EXECUTE",1,"ENQUIRY")).when(planner).plan(anyString(),anyInt());
         long id=work.start(shop,UUID.randomUUID());runner.step(id);runner.step(id);runner.step(id);

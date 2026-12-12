@@ -10,10 +10,13 @@ import static com.akancha.smartdocai.growthworker.GrowthDtos.*;
 class WorkerContext {
     record Source(String type, long id, LocalDate date, String detail) {}
     record Option(long customer, Channel channel, Product product, List<Source> sources, List<Interaction> recentNotes) {}
-    record Evidence(LocalDate asOf, GoalInput goal, Metrics metrics, List<Policy> policies, List<Option> options, String stop) {}
+    record Evidence(LocalDate asOf, GoalInput goal, Metrics metrics, List<Policy> policies, List<Option> options, String stop, List<WorkerMemory.Recall> memory) {}
     private final GrowthAnalysisService analysis;
     private final WorkerRuns runs;
-    WorkerContext(GrowthAnalysisService analysis, WorkerRuns runs) { this.analysis=analysis; this.runs=runs; }
+    private final WorkerMemory memory;
+    WorkerContext(GrowthAnalysisService analysis, WorkerRuns runs, WorkerMemory memory) {
+        this.analysis=analysis; this.runs=runs; this.memory=memory;
+    }
 
     Evidence retrieve(long business) {
         var s=analysis.snapshot(business);
@@ -53,7 +56,9 @@ class WorkerContext {
                     .thenComparingLong(Option::customer).thenComparing(opt->opt.product().id()));
             if(options.isEmpty()) stop="NO_ELIGIBLE_OPPORTUNITY";
         }
-        return new Evidence(day,goal,o.metrics(),stop==null ? s.policies() : List.of(),options.stream().limit(5).toList(),stop);
+        var candidates=options.stream().limit(5).toList();
+        return new Evidence(day,goal,o.metrics(),stop==null ? s.policies() : List.of(),candidates,stop,
+                memory.recall(business,candidates));
     }
 
     private String goalStop(Overview o) {
