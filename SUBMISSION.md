@@ -100,3 +100,5 @@ Record the actual UI and actual result at each step. No claim of real business i
 Qwen matched 0/2; reference matched 1/2. Both model responses were valid menu choices. Neither planner can be trusted to interpret every arbitrary policy correctly; explicit policy veto and human review protect execution. The quality comparison failed its expected-decision assertion. This result is retained as an actual limitation.
 
 Standard Maven package is now verified: 22 regular H2 tests passed, zero failures/errors, two opt-in live tests skipped (24 discovered). The executable JAR is 61832765 bytes. The dependency blocker was solved using checksummed official Maven Central artifacts and a rebuild of generated classes. No runtime dependencies or paid services were introduced.
+
+**Successful live model execution.** The latest LiveWorkerWorkflowTests run used the actual llama.cpp/Qwen endpoint, reached AWAITING_APPROVAL with selected option 2 in 13086 ms, and passed. Replayed approvals and duplicate execution steps produced exactly one simulated interaction; the measured returning buyers stayed four. The model quality comparison remains 0/2 and is reported separately.
