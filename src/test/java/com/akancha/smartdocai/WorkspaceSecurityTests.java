@@ -35,6 +35,13 @@ class WorkspaceSecurityTests {
     @Autowired LegacyPasswordMigration migration;
 
     @Test
+    void servesWorkspaceIconBeforeLogin() throws Exception {
+        byte[] icon = mvc.perform(get("/favicon.ico")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(icon).startsWith((byte) 0, (byte) 0, (byte) 1, (byte) 0);
+    }
+
+    @Test
     void protectsAnonymousRoutesAndRequiresCsrfForAccountActions() throws Exception {
         for (String path : new String[]{"/users", "/projects/1", "/dashboard/summary/1", "/apis",
                 "/database-tables", "/technical-info", "/generate/pdf/1", "/api/growthworker/workspace"}) {

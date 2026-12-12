@@ -54,7 +54,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/login.html", "/register.html",
-                                "/css/**", "/js/**", "/auth/csrf").permitAll()
+                                "/favicon.ico", "/css/**", "/js/**", "/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/users").permitAll()
                         .anyRequest().access((authentication, request) -> new AuthorizationDecision(
                                 authentication.get().getPrincipal() instanceof Long id && users.existsById(id))))
