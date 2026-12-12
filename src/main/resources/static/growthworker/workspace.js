@@ -2,6 +2,7 @@ const root = "/api/growthworker/businesses";
 const el = id => document.getElementById(id);
 const nav = document.querySelector("nav");
 const tabs = {
+    worker: ["Worker", "कार्यकर्ता"],
     overview: ["Overview", "सारांश"],
     customers: ["Customers", "ग्राहक"],
     products: ["Catalogue", "सामान"],
@@ -123,8 +124,9 @@ function render() {
     el("actions").innerHTML += action("editShop", t("Store details", "दुकान की जानकारी")) + action("refresh", t("Refresh", "फिर लोड करें"));
     nav.innerHTML = Object.entries(tabs).map(([key, names]) => action(key, t(...names))).join("");
     nav.querySelector('[data-action="' + current + '"]').setAttribute("aria-current", "page");
-    const views = {overview, customers, products, transactions, opportunities, goal, policies};
+    const views = {overview, customers, products, transactions, opportunities, goal, policies, worker: workerView};
     el("page").innerHTML = views[current]();
+    if (current === "worker") loadWorker();
 }
 
 function heading(button = "") {

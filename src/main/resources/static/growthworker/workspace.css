@@ -97,3 +97,9 @@ summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 390px) { header a, header button { font-size: .8rem; } }
 fieldset { min-width: 0; margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; }
 #lines fieldset:only-child button { display: none; }
+
+#workerPanel { margin-top: 16px; }
+#workerPanel label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; }
+#reviewPolicy { width: auto; }
+#workerPanel details { margin-block: 10px; }
+#workerPanel li { margin-block: 4px; }
