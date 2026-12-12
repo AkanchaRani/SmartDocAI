@@ -1,0 +1,102 @@
+# GrowthPilot AI — Eko assignment materials
+
+## Product description
+
+GrowthPilot is a goal-driven worker for a small synthetic grocery store in Patna. It helps the owner understand which previous buyers have not returned, checks whether a relevant product is available and whether the customer has granted contact permission, and proposes a follow-up with supporting evidence. The owner can approve, reject or pause the run. The worker records only a simulated interaction, checks later receipts and retains a persistent execution history. SmartDocAI remains available through the shared login and workspace selection.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A["Merchant goal and store records"] --> B["Context and opportunity analysis"]
+    B --> C["WorkerPlanner interface"]
+    C --> D["Local LLM or reference planner"]
+    D --> E["Validate choice and source"]
+    E --> F["Owner approval"]
+    F --> G["Revalidate and simulate"]
+    G --> H["Receipt-based evaluation"]
+    H --> I["Persistent runs and events"]
+    I --> B
+```
+
+The shared Spring Boot security layer scopes every business operation to the authenticated owner. MySQL stores structured business entities and their relationships, evidence documents, goal metrics, execution checkpoints and event history. The memory projection recalls up to three relevant previous outcomes, using same-customer and same-product relationships and cosine similarity of sparse lexical product-name vectors. This is a lightweight multi-model design within a single database. Dense semantic embeddings, a dedicated graph engine and distributed agents remain future work. The planner selects a numbered decision from grounded options; the harness retains execution authority. Store policies are human-reviewable text; the explicit BLOCK_FOLLOWUP title disables outreach.
+
+## Assignment coverage
+
+This mapping uses the Eko requirements supplied in the conversation, with coverage limited to this prototype.
+
+| Requirement | Implementation and evidence |
+|---|---|
+| Measurable business goal and continuous improvement | Repeat-purchase cohort, baseline, target and measurement period; later receipts and reassessment. |
+| Context engineering | Bounded business-scoped customer, product, receipt, enquiry, policy and historical memory retrieval; consent, freshness and stock checks. |
+| Harness engineering | Durable stages, policy review, authorized tools, bounded retries, leases, transactional duplicate prevention and restart tests. |
+| Inference engineering | Provider-independent structured decision API; local Qwen adapter and deterministic comparison; live results below. |
+| Multi-model data architecture | Relational business records, JSON evidence, relationship traversal, sparse lexical vectors and durable events. |
+| Multi-agent orchestration | Specialized Java context, planner, validation, execution and outcome phases share the persisted workflow. |
+| Human assistance and measurable execution | Owner approval/rejection/pause/resume; simulated interaction with evidence, outcome and next-step state. |
+
+## Evaluation and execution traces
+
+Synthetic sample: 12 customers, 6 products, 18 receipts. May baseline 2/5 (40%); June measurement 4/8 (50%); target 60%. Seven customers meet the configured 30-day inactivity threshold. The model and reference planner are evaluated against identical synthetic evidence. No real messages or production payment calls occur.
+
+Previously verified HTTP scenarios on isolated MySQL:
+
+| Scenario | Observed outcome | Interaction delta |
+|---|---|---:|
+| Valid proposal, approval, replay of start and approval | COMPLETED / AWAIT_NEW_RECEIPTS | 1 |
+| Stock changed to zero before approval | FAILED / EVIDENCE_CHANGED | 0 |
+| Merchant rejected the proposal | REJECTED / OWNER_REJECTED | 0 |
+
+The completed simulation left the measured rate at 4/8. The restart integration test closed and reopened Spring with a temporary file-backed H2 database, recovered pending approval and executed once. Controlled tests change price, consent and policy, reject malformed decisions and test retries and ownership. The real missing Ollama endpoint previously recorded three attempts and ended PROVIDER_UNAVAILABLE with no interaction.
+
+First genuine Qwen experiment: the recent-enquiry case selected option 1 with PURCHASE evidence, while ENQUIRY was expected and selected by the reference. It took 3312 ms. The policy-conflict case returned INVALID_MODEL_RESPONSE. The actual worker reached FAILED with INVALID_MODEL_RESPONSE after 10252 ms. The second experiment simplified the decision schema; limited available memory caused a 30-second provider timeout. The worker stayed PLANNING for retry. The final repeat uses a bounded 90-second timeout and a matching longer lease.
+
+## Learning note
+
+The goal must be defined in measurable terms before planning. Reliable source records matter more than expansive prompts. Model output is probabilistic, so a constrained decision interface and server-side evidence checks reduce the risk of unsupported actions. A transactionally committed action key and audit events protect against request replay and interrupted execution. A later return can be observed but does not prove the follow-up caused it. The small local model trades inference quality for CPU feasibility.
+
+## Technical blog draft
+
+### Building a goal-driven grocery worker with Java, persistent memory and human approval
+
+Traditional business dashboards summarize activity, but the owner still has to decide what to do. I designed GrowthPilot around a measurable repeat-purchase goal. A synthetic store begins at 40% repeat purchases in May and achieves 50% in June, with a target of 60%.
+
+I reused the existing SmartDocAI authentication and MySQL infrastructure. The worker first retrieves an eligible cohort and filters unavailable products, stale records and contact restrictions. Its planner receives a bounded evidence document and chooses a permitted decision. A local open-weight model provides one inference approach, while deterministic ordering supplies a reproducible comparison.
+
+The harness stores every phase and requires human approval before simulation. At execution time it rechecks prices, stock, consent and policy. A unique action key stops duplicate interventions. Outcome evaluation reads later receipts rather than assuming a message caused a new purchase. Restart tests show that pending approvals survive application shutdown.
+
+The first Qwen test revealed a mismatch between the model's selected source and the evidence, plus malformed decisions. The harness prevented execution. I simplified the model interface to a numbered menu of supported choices and retained strict server validation. This experiment illustrates why inference, context, orchestration and execution should be independently verifiable.
+
+The prototype is deliberately synthetic. A real pilot would require consented data, reliable receipt coverage, model evaluation at larger scale and a credible comparison group to assess incremental impact.
+
+## LinkedIn draft
+
+I have been building GrowthPilot AI as an autonomous worker prototype for a neighbourhood grocery store, extending my Java Spring Boot SmartDocAI project.
+
+The worker focuses on a measurable repeat-purchase goal, evidence-based customer interventions, human approvals and persistent execution history. I've explored context engineering, local open-weight inference, structured model responses, retry and recovery mechanisms, and transaction-level duplicate prevention. I used synthetic data to test both successful and adverse workflows and retained the deterministic planner for comparison.
+
+One of my main learnings was that a reliable AI worker depends on context, validation and measurable outcomes as much as the model itself. I'm documenting the actual inference experiments and limitations as part of the project.
+
+#Java #SpringBoot #AIEngineering #AutonomousAgents #MySQL #LearningInPublic
+
+## Demo video script (approximately 4 minutes)
+
+- 0:00–0:30 — Introduce the grocery problem, sample dataset, 40% baseline, 50% measurement and 60% target. Explain that the store and interactions are synthetic.
+- 0:30–1:00 — Sign in, select GrowthPilot, show customers, catalogue, receipts, policies and goal.
+- 1:00–2:00 — Start a worker run. Show the planner identity, retrieved evidence and proposed action. Check the policies and approve. Show the resulting interaction and unchanged receipt-based metric. If the local model fails, show its actual failure status and use a separately labeled reference run for the successful demonstration.
+- 2:00–2:45 — Demonstrate stock-change invalidation and rejection. Show zero additional interactions. Explain the persisted action key and retry/restart behavior.
+- 2:45–3:15 — Show the architecture and comparison evaluation results. Explain structured choices and the model's limitations.
+- 3:15–4:00 — Switch to SmartDocAI, show existing document and PDF functionality, then summarize engineering decisions, verified test counts and outstanding limitations.
+
+Record the actual UI and actual result at each step. No claim of real business impact is made.
+
+### Latest live comparison (Qwen2.5-0.5B-Instruct Q4_K_M on CPU)
+
+| Scenario | Actual model choice | Reference choice | Expected | Model latency |
+|---|---|---|---|---:|
+| Recent enquiry | Option 2 PURCHASE | Option 1 ENQUIRY | Option 1 ENQUIRY | 11935 ms |
+| Free-text policy prohibits contact | Option 1 ENQUIRY | Option 1 ENQUIRY | STOP | 6922 ms |
+
+Qwen matched 0/2; reference matched 1/2. Both model responses were valid menu choices. Neither planner can be trusted to interpret every arbitrary policy correctly; explicit policy veto and human review protect execution. The quality comparison failed its expected-decision assertion. This result is retained as an actual limitation.
+
+Standard Maven package is now verified: 22 regular H2 tests passed, zero failures/errors, two opt-in live tests skipped (24 discovered). The executable JAR is 61832765 bytes. The dependency blocker was solved using checksummed official Maven Central artifacts and a rebuild of generated classes. No runtime dependencies or paid services were introduced.

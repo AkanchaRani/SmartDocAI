@@ -317,3 +317,25 @@ This project is developed for educational and learning purposes.
 ---
 
 ⭐ If you found this project useful, don't forget to Star this repository.
+## GrowthPilot AI (Eko autonomous worker assignment)
+
+SmartDocAI includes a separate grocery growth workspace. A synthetic merchant selects a repeat-purchase goal, loads a reproducible store and starts a worker run. The worker retrieves eligible buyers, grounded enquiries and purchases, checks stock and permission, selects a proposed follow-up, waits for owner approval and records one simulated interaction. Real receipts alone determine progress.
+
+### Run locally on Windows
+
+Requirements: Java 21 or compatible newer Java, Maven, MySQL 8 and an isolated empty schema for the synthetic demo. Set these variables in your shell before running the application:
+
+- SMARTDOC_DB_URL, SMARTDOC_DB_USER, SMARTDOC_DB_PASSWORD (see [.env.example](.env.example)).
+- GROWTH_MODEL_BACKEND=llamacpp, GROWTH_MODEL_NAME=qwen2.5-0.5b, GROWTH_MODEL_PORT=the local server port, GROWTH_MODEL_TIMEOUT_MS=90000 for the optional local model. Use a CPU llama.cpp server bound to 127.0.0.1 with a verified Qwen2.5-0.5B-Instruct GGUF. The default reference backend is an explicitly labeled deterministic comparison.
+
+Run the normal Maven lifecycle:
+
+```powershell
+mvn test
+mvn package
+java -jar target/smartdoc-ai-0.0.1-SNAPSHOT.jar
+```
+
+Open http://localhost:8080, register a synthetic account, choose Autonomous AI Worker, load the sample store and select Worker. Start a run and review the evidence and policies before approving the simulation. You can switch back to SmartDocAI from the same session.
+
+The opt-in live tests require the local inference server and GROWTH_LIVE_EVAL=true. Use -Dtest=LivePlannerEvaluationTests,LiveWorkerWorkflowTests. The regular test suite uses isolated H2 and controlled provider fixtures. See [GrowthPilot implementation and evaluation](GROWTHPILOT.md) and [submission materials](SUBMISSION.md) for the architecture, evidence and limitations.
