@@ -45,3 +45,7 @@ build/
 
 # Local communication drafts (not repository deliverables)
 /SUBMISSION_PRIVATE.md
+
+# Obsolete local reference files (superseded by current technical docs)
+/MODULES_GUIDE.md
+/images
