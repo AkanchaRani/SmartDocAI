@@ -357,3 +357,11 @@ For this Windows checkout, the prior preview instances were isolated synthetic M
 The fixed preview URL is `http://127.0.0.1:64329/` and the private MySQL port is 64330. The launcher refuses to silently create or replace a database when configuration is missing or inconsistent. Keep the original preview directories intact; accounts originally created on a different historical schema require recovery from that schema rather than another registration. The project's ordinary externally configured MySQL usage remains unchanged.
 
 Verification note: the latest isolated preview data was copied and MySQL recovered on port 64330. Subsequent application launch and the new restart regression execution were interrupted by the execution environment's outbound telemetry safety block; a completed end-to-end result is not yet established.
+
+### Final acceptance and reporting
+
+See [workflow and safeguards](GROWTHPILOT.md) and [architecture, evaluation and acceptance matrix](SUBMISSION.md). The Reports & Analytics view supports six report types and daily/weekly/monthly aggregation. The report preview and PDF/CSV endpoints use the same scoped service; print uses A4 styling. Latest JavaScript renderer smoke test: `node src/test/js/reports-render.test.cjs`.
+
+After the Java execution environment is confirmed safe, run `mvn -o package` with already cached dependencies; this compiles and executes the regular test suite before packaging. The current source contains 27 Java tests (two opt-in model experiments). The last completed suite predates analytics and account-restart tests (23 passed, two skipped). Do not treat the earlier JAR as the updated build. The execution safety block remains unresolved; do not disable controls to run it. Fresh installations can use a separately configured MySQL database; the Windows persistent-preview launcher is only for a previously imported local isolated preview, not required for a fresh clone.
+
+Only source, tests, build configuration, example environment configuration, needed assets and technical documentation are intended for GitHub. Keep generated binaries, models, database copies, actual credentials, logs, video recordings and personal communication drafts outside Git. Review historical credential revocation before publication.

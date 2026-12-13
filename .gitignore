@@ -42,3 +42,6 @@ build/
 
 # Persistent local preview data and credentials
 /.local-preview/
+
+# Local communication drafts (not repository deliverables)
+/SUBMISSION_PRIVATE.md
