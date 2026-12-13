@@ -1,250 +1,289 @@
-# GrowthPilot AI — Goal-Driven Autonomous AI Worker
+<div align="center">
 
-**An evidence-grounded customer retention worker for neighbourhood grocery businesses, built by extending SmartDocAI.**
+<img src="docs/readme/banner.svg" alt="GrowthPilot AI — From Business Goals to Autonomous Action. Extending SmartDocAI with an evidence-grounded customer retention worker." width="100%">
 
-![Java 21](https://img.shields.io/badge/Java-21-ED8B00)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F)
-![MySQL](https://img.shields.io/badge/MySQL-8-4479A1)
-![Frontend](https://img.shields.io/badge/Frontend-HTML%20%7C%20CSS%20%7C%20JavaScript-2563EB)
-![Inference](https://img.shields.io/badge/Inference-Local%20Qwen%20%7C%20Reference-0F766E)
+<br>
 
-Technical prototype for the Eko AI Automation and Software Development internship assignment. Synthetic business data and simulated actions only.
+[![Java 21](https://img.shields.io/badge/Java-21-0B2438?style=flat-square&logo=openjdk&logoColor=white)](#technology-stack)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-047857?style=flat-square&logo=springboot&logoColor=white)](#technology-stack)
+[![MySQL](https://img.shields.io/badge/MySQL-8-0F766E?style=flat-square&logo=mysql&logoColor=white)](#technology-stack)
+[![Maven](https://img.shields.io/badge/Build-Maven-0B2438?style=flat-square&logo=apachemaven&logoColor=white)](#quick-start)
+[![Qwen](https://img.shields.io/badge/Inference-Local%20Qwen-047857?style=flat-square)](#evaluation)
 
-> **Verification status:** Last completed packaged regression: **23 passed, 0 failed, 2 optional live tests skipped** (25 discovered; implementation checkpoint `69b8d6b`). The current implementation adds reports and account-restart coverage (27 Java tests in source); full Java execution and browser acceptance are pending due to an unresolved execution-environment telemetry safety block. The older executable does not include the latest reports. See [evaluation and execution traces](SUBMISSION.md). No production readiness or business uplift is claimed.
+**A goal-driven autonomous worker for neighbourhood grocery stores.**<br>
+Find customers who stopped returning, ground follow-ups in real records, ask the owner before acting, and measure progress from receipts.
 
-## Contents
+[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [AI Worker](#ai-worker) · [Evaluation](#evaluation) · [Quick Start](#quick-start)
 
-- [Overview](#overview)
-- [Business goal and success metrics](#business-goal-and-success-metrics)
-- [Features and verification](#features-and-verification)
-- [Assignment traceability](#assignment-traceability)
-- [System architecture](#system-architecture)
-- [Worker lifecycle](#worker-lifecycle)
-- [Context engineering](#context-engineering)
-- [Harness engineering](#harness-engineering)
-- [Inference and evaluation](#inference-and-evaluation)
-- [Data architecture and coordination](#data-architecture-and-coordination)
-- [Technology stack and repository map](#technology-stack-and-repository-map)
-- [Setup and execution](#setup-and-execution)
-- [Demo workflow](#demo-workflow)
-- [Screenshots](#screenshots)
-- [Limitations and next steps](#limitations-and-next-steps)
+</div>
+
+---
+
+<table>
+<tr>
+<td width="33%"><strong>Goal-driven automation</strong><br><sub>Measurable retention, not an open-ended chat.</sub></td>
+<td width="33%"><strong>Context-aware intelligence</strong><br><sub>Grounded product, customer and policy evidence.</sub></td>
+<td width="33%"><strong>Human-in-the-loop</strong><br><sub>Review, approve or reject every simulated intervention.</sub></td>
+</tr>
+<tr>
+<td><strong>Persistent execution memory</strong><br><sub>Durable checkpoints, outcomes and recovery.</sub></td>
+<td><strong>Local LLM inference</strong><br><sub>Qwen experiment alongside a deterministic baseline.</sub></td>
+<td><strong>Business outcome measurement</strong><br><sub>Recorded purchases, not invented uplift.</sub></td>
+</tr>
+</table>
+
+> **Engineering status:** Earlier packaged build: **23 passed · 0 failed · 2 optional live tests skipped**. The latest source has 27 Java tests; full Java execution and browser acceptance are pending due to an unresolved environment telemetry safety restriction. The older verified artifact (checkpoint `69b8d6b`) does not include the latest analytics/reports. [Read actual evidence and limitations →](SUBMISSION.md#current-acceptance-review---implementation-checkpoint-18a5150-13-december-2026)
 
 ## Overview
 
-Local kirana owners often know which items sold, but not which regular buyers have stopped returning, which follow-up is appropriate, or whether an offer is supported by current stock. GrowthPilot AI organizes recorded customers, purchases, enquiries, catalogue observations and consent to help the merchant pursue a measurable retention goal.
+A local grocery owner knows which items sold, but may not know which previous buyers have stopped returning, how to respond to an enquiry, or whether a follow-up is supported by available stock. GrowthPilot AI extends the existing **SmartDocAI** project to turn those records into a bounded, reviewable action.
 
-The project extends **SmartDocAI**, a Java application for technical project documentation, API details, database schemas, generated documentation and PDF export. Both workspaces retain a shared authenticated session and explicit owner-scoped data access. Store policies may be entered directly or explicitly imported from an owned SmartDocAI generated document.
+The worker is more than a dashboard or chatbot: it pursues a configured measurable goal, selects an evidence-grounded intervention, persists state across runs, waits for human approval, simulates execution and reassesses recorded outcomes. Each run handles one intervention. The merchant initiates further runs.
 
-Unlike a chatbot or passive dashboard, the worker has a configured goal, bounded decision options, a persistent run state, permission checks, human approval, simulated execution and receipt-based outcome evaluation. A scheduler advances durable stages after the browser closes. The model chooses only from grounded options; it cannot call arbitrary tools or perform database writes. A merchant initiates each new run; this is not an unattended multi-campaign optimizer.
+### One application • Two independent workspaces
 
-## Business goal and success metrics
+<p align="center"><img src="docs/readme/workspaces.png" width="88%" alt="Actual historical workspace selection screen with SmartDocAI and GrowthPilot AI choices"></p>
 
-| Dimension | Definition |
+| **SmartDocAI** — technical documentation | **GrowthPilot AI** — business growth |
 |---|---|
-| Entrepreneur | A neighbourhood grocery retailer in Patna (synthetic example) |
-| Customer problem | Previously purchasing customers stop returning; follow-up decisions lack reliable context |
-| Goal | Raise June 1–30, 2026 repeat purchase rate to at least 60%, exceeding the preceding period |
-| Baseline | May 2–31: 2 of 5 eligible prior buyers returned (40%) |
-| Recorded measurement | June 1–30: 4 of 8 eligible prior buyers returned (50%) |
-| Target gap | 10 percentage points below target; 10 points above baseline |
-| Inactivity threshold | Configurable, default 30 days since last recorded purchase |
-| Definition of Done | Measurement window closed, both cohorts populated, current exact rate meets target and exceeds baseline; display dates, counts and status |
+| Projects, API and schema details, technical notes, generated documentation and PDF exports. | Stores, product catalogue, customers, receipts, measurable goals, opportunities and autonomous worker. |
+| Existing Java workspace preserved. | Explicit policy import from owned SmartDocAI documents; shared authentication and scoped data. |
 
-**Repeat purchase rate = distinct eligible previous buyers returning during the period / distinct eligible previous buyers × 100.** Eligibility means a recorded receipt within 30 days preceding that period. Multiple receipts by one buyer count once; no denominator means unavailable. The example contains 12 fictional customers, six products and 18 receipts, with seven inactive customers. The figures are fixture measurements, not effects attributable to the worker. A simulated message never creates a receipt or raises the rate. A real pilot must validate receipt coverage, identity, consent, stock freshness, seasonal patterns and customer purchasing cycles; use a credible comparison group before attributing impact.
+### The merchant journey
 
-## Features and verification
+```mermaid
+flowchart LR
+  G["Set business goal"] --> I["Find inactive buyers"] --> C["Analyze purchase evidence"] --> P["Propose follow-up"] --> H{"Owner approval"}
+  H -->|Approve| E["Simulate action"] --> M["Measure receipts"]
+  H -->|Reject| R["Stop safely"]
+  classDef green fill:#D1FAE5,stroke:#047857,color:#064E3B
+  classDef navy fill:#E2E8F0,stroke:#334155,color:#0F172A
+  classDef amber fill:#FEF3C7,stroke:#B45309,color:#78350F
+  class G,I,C,P,E,M green
+  class H amber
+  class R navy
+```
 
-| Area | Implemented capability | Evidence/status |
-|---|---|---|
-| Authentication | BCrypt migration, server sessions, CSRF, workspace switching, owner isolation | Previously tested; newest persistent account restart test pending |
-| SmartDocAI | Projects, API descriptions, schema records, technical notes, document generation and PDF | Historical regression and browser verification |
-| Store records | Store profiles, customers, consent/preferences, catalogue and inventory, purchase receipts, enquiries, interaction notes | Historical integration and browser tests |
-| Opportunity analysis | Inactivity, relevant products, freshness checks, reason codes, grounded intervention planning | Historically tested |
-| Worker | Local Qwen/reference planning, human approval/rejection, pause/resume, simulated follow-up, persistent runs and memory | Historical workflow and separate genuine model experiment |
-| Reliability | Bounded retries, changed-evidence prevention, unique action key, durable recovery | Historical H2 restart and isolated MySQL adverse tests; latest restart walkthrough pending |
-| Goal | Cohort rates, baseline/current/target, reassessment with later receipts | Historically tested |
-| Analytics | Sales trends, repeat-rate trends, customer activity, goal comparison, top products, inventory, worker events, purchasing customers; date filters | Latest implementation; renderer checks passed, live verification pending |
-| Reporting | Sales, retention, inventory, goal, worker, monthly summary; PDF, Excel-compatible CSV and A4 print | Latest implementation; integration execution and browser exports pending |
-| Usability | Responsive sidebar, English/Hindi controls, loading/empty/error states | Historical browser-renderer layouts; latest charts/export layouts pending |
+### Product showcase
 
-## Assignment traceability
+<table>
+<tr>
+<td width="50%"><strong>Store overview</strong><br><img src="docs/readme/growthpilot-overview.png" alt="Actual historical GrowthPilot overview with recorded sales, customers and goal"></td>
+<td width="50%"><strong>Worker approval checkpoint</strong><br><img src="docs/readme/growthpilot-approval.png" alt="Actual historical GrowthPilot deterministic plan, evidence and owner review"></td>
+</tr>
+<tr>
+<td><sub>Recorded business data and repeat-purchase goal.</sub></td>
+<td><sub>Grounded options and a human-in-the-loop checkpoint.</sub></td>
+</tr>
+<tr>
+<td><strong>SmartDocAI dashboard</strong><br><img src="src/main/java/image/dashboard.png" alt="Existing historical SmartDocAI dashboard"></td>
+<td><strong>Document generation</strong><br><img src="src/main/java/image/generate.png" alt="Existing historical SmartDocAI document generation view"></td>
+</tr>
+</table>
 
-| Eko requirement | Approach and source | Evidence | Verification / limitation |
+<sub>Genuine earlier application captures from historical verification; data is synthetic in GrowthPilot. They do not depict or verify the newest reports release. Click images to inspect at full size.</sub>
+
+---
+
+## Business goal
+
+<img src="docs/readme/goal-metrics.svg" alt="Synthetic repeat-purchase baseline 40 percent, observed 50 percent, target 60 percent not met." width="100%">
+
+| Metric | Historical synthetic records |
+|---|---|
+| Baseline • May 2–31, 2026 | 2 of 5 eligible buyers returned (40%) |
+| Measurement • June 1–30, 2026 | 4 of 8 eligible buyers returned (50%) |
+| Target | At least 60%; not reached |
+| Store dataset | 12 fictional customers · 6 products · 18 receipts · 7 inactive buyers |
+
+**Success criterion:** distinct prior buyers returning during a defined period ÷ distinct eligible prior buyers × 100. Eligibility means a recorded purchase within the preceding 30 days; multiple receipts count once. **Definition of Done:** measurement window closed, valid denominators, exact rate meets target and exceeds baseline, with counts and dates displayed. No denominator means unavailable.
+
+These are **synthetic historical business measurements, not AI-generated improvements**. A simulated follow-up does not create a purchase. A real pilot must validate receipt coverage, identity, consent, stock freshness, purchase cycles and seasonal effects, and use a comparison group before claiming causal impact. [Full goal definition and assumptions →](GROWTHPILOT.md#business-goal)
+
+## Features
+
+| Capability | What it does |
+|---|---|
+| **Business intelligence** | Store profiles, digital catalogue, observed stock, actual receipt prices, customers, enquiries and interaction history. |
+| **Autonomous AI Worker** | Configured goal, opportunity ranking, bounded structured planning, evidence checks and persisted execution memory. |
+| **Customer retention** | Configurable inactivity detection, relevant prior purchases and open enquiries, consent-aware follow-ups. |
+| **Human-controlled execution** | Policy review, approval/rejection, pause/resume, simulated interaction and receipt-based reassessment. |
+| **Security and reliability** | BCrypt, shared sessions, CSRF, owner-scoped APIs, bounded retries, changed-evidence safety and duplicate-action prevention. |
+| **Analytics and reporting** | Eight charts: sales, repeat rates, customer activity, goal comparison, product sales, stock, worker events and purchasing customers. Six report types: sales, retention, inventory, goal, worker and monthly summary. Date filters, PDF, CSV and A4 print. |
+| **SmartDocAI integration** | Shared authentication and workspace switching, existing technical documentation/PDF functionality, explicit store policy import. |
+| **Accessible interface** | Lightweight responsive HTML/CSS/JS with English/Hindi controls, loading, empty and error states. |
+
+**Verification boundary:** worker, store and SmartDocAI flows have historical tests. Latest reports, all eight analytics charts and export/browser acceptance, plus persistent account login after restart, remain pending. [Current acceptance matrix →](SUBMISSION.md)
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TB
+  UI["Frontend · two workspaces"] --> SEC["Session · CSRF · owner authorization"]
+  subgraph WORKSPACES["Application workspaces"]
+    SD["SmartDocAI<br/>Project & document services"]
+    GP["GrowthPilot<br/>Business, goal & history APIs"]
+    RC["Report controller<br/>BusinessReports"]
+  end
+  SEC --> SD
+  SEC --> GP
+  SEC --> RC
+  SD -. explicit policy import .-> GP
+  SEC --> CTRL["WorkerController<br/>Start / approve / reject"]
+  subgraph WORKER["Autonomous workflow · persisted state"]
+    CTRL --> WF["WorkerWorkflow"]
+    SCHED["WorkerRunner<br/>Scheduler & retry"] --> WF
+    WF --> CTX["WorkerContext<br/>GrowthAnalysisService"]
+    CTX --> MEM["WorkerMemory<br/>Relevant previous outcomes"]
+    WF --> PL["WorkerPlanner interface"]
+    PL --> Q["LocalModelPlanner<br/>Qwen via loopback"]
+    PL --> D["ReferencePlanner<br/>Deterministic"]
+    Q --> SAFE["Structured choice validation"]
+    D --> SAFE
+    SAFE --> REVIEW["Human approval checkpoint"]
+    REVIEW -->|Owner command| CTRL
+    WF --> ACT["Authorized simulation &<br/>receipt outcome measurement"]
+  end
+  DB[("MySQL<br/>Records · documents · evidence<br/>checkpoints · events")]
+  SD --> DB
+  GP --> DB
+  CTX --> DB
+  MEM --> DB
+  WF --> DB
+  ACT --> DB
+  RC --> DB
+  RC --> EXP["Charts · PDF · CSV · print"]
+  classDef ui fill:#D1FAE5,stroke:#047857,color:#064E3B
+  classDef core fill:#DBEAFE,stroke:#1D4ED8,color:#172554
+  classDef safe fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef data fill:#E2E8F0,stroke:#334155,color:#0F172A
+  class UI,SD,GP,RC,EXP ui
+  class CTRL,WF,SCHED,CTX,MEM,PL,Q,D,ACT core
+  class SEC,SAFE,REVIEW safe
+  class DB data
+```
+
+**Design decision:** one Spring Boot process, a Java scheduler and one MySQL database. The model selects a bounded option; the harness controls execution. Structured entities, policy/evidence documents, relationship projections, sparse lexical product-name vectors and audit history support context and memory without separate graph or vector databases.
+
+## AI Worker
+
+```mermaid
+flowchart TD
+  P["PENDING"] --> A["ANALYZING<br/>Goal and relevant context"]
+  A -->|Eligible opportunity| L["PLANNING<br/>Structured option selection"]
+  A -->|No opportunity| N["COMPLETED<br/>No action"]
+  L -->|Retryable failure| T["Persist attempt & retry time"]
+  T -->|Budget remains| L
+  T -->|Limit reached| F["FAILED"]
+  L -->|Invalid evidence| F
+  L -->|STOP| N
+  L -->|Valid choice| H["AWAITING_APPROVAL"]
+  H -->|Reject| R["REJECTED"]
+  H -->|Approve| V["Revalidate stock, price, consent,<br/>policies and goal"]
+  V -->|Changed| F
+  V -->|Valid| X["EXECUTING<br/>Recheck and unique action key"]
+  X -->|Evidence changed| F
+  X -->|Atomic simulated action| M["Measure receipts"]
+  M --> C["COMPLETED"]
+  C -->|Later receipt / reassess| M
+  classDef active fill:#D1FAE5,stroke:#047857,color:#064E3B
+  classDef review fill:#FEF3C7,stroke:#B45309,color:#78350F
+  classDef failure fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
+  classDef neutral fill:#E2E8F0,stroke:#334155,color:#0F172A
+  class P,A,L,V,X,M,C active
+  class H,T review
+  class F,R failure
+  class N neutral
+```
+
+| Engineering principle | Implementation |
+|---|---|
+| **Context** | Retrieve bounded owner-scoped records; prioritize relevant open enquiries and recent receipt lines. Check consent, price and positive stock observation no older than seven days. Missing or contradictory data carries explicit reasons. |
+| **Memory** | Persistent evidence and outcomes; recall up to three relevant previous results by customer/product relationship and sparse lexical similarity. |
+| **Permissions** | Planner returns only a supported tool/option/evidence basis or STOP; cannot write arbitrary data or bypass approval. Store text is untrusted evidence. Explicit `BLOCK_FOLLOWUP` veto plus human review. |
+| **Recovery** | Durable stage and paused flag, bounded three-attempt budget, persisted retry time and lease. Scheduler resumes due states after restart; approval waits for owner. |
+| **Idempotency** | Request key, unique store/customer/goal action key, atomic interaction and checkpoint commit. Rejection suppresses repeated customer proposal for that window. |
+| **Outcome** | Reassess recorded receipts, not message counts. No real customer outreach or payment. Merchant initiates subsequent runs. |
+
+[Context and ownership](GROWTHPILOT.md#context-and-ownership) · [Workflow and permissions](GROWTHPILOT.md#handoffs-and-permissions) · [API contract](GROWTHPILOT.md#api)
+
+## Assignment coverage
+
+| Eko requirement | Implemented capability | Technical evidence | Verification / limitation |
 |---|---|---|---|
-| 1. Goal and customer understanding | [GrowthAnalysisService](src/main/java/com/akancha/smartdocai/growthworker/GrowthAnalysisService.java), [GrocerySample](src/main/java/com/akancha/smartdocai/growthworker/GrocerySample.java): defined cohorts, exact target, editable goal | Prior fixture tests: 40% baseline, 50% current, 60% target | Historical pass; assumptions not validated with real merchants |
-| 2. Context engineering | [WorkerContext](src/main/java/com/akancha/smartdocai/growthworker/WorkerContext.java), [WorkerMemory](src/main/java/com/akancha/smartdocai/growthworker/WorkerMemory.java): owner-scoped receipts, enquiries, product/consent/policy checks, relevant memory | Stock, price, consent and policy change scenarios | Historical pass; free-text policy needs review, lexical memory is not dense semantic retrieval |
-| 3. Harness engineering | [WorkerWorkflow](src/main/java/com/akancha/smartdocai/growthworker/WorkerWorkflow.java), [WorkerRunner](src/main/java/com/akancha/smartdocai/growthworker/WorkerRunner.java), [WorkerRun](src/main/java/com/akancha/smartdocai/growthworker/WorkerRun.java), [WorkerEvent](src/main/java/com/akancha/smartdocai/growthworker/WorkerEvent.java): state, approvals, permissions, durable retry and unique action key | Successful replay produced one interaction; H2 restart recovered pending approval | Historical pass; full current MySQL authentication restart pending |
-| 4. Inference engineering | [WorkerPlanner](src/main/java/com/akancha/smartdocai/growthworker/WorkerPlanner.java), [LocalModelPlanner](src/main/java/com/akancha/smartdocai/growthworker/LocalModelPlanner.java), [ReferencePlanner](src/main/java/com/akancha/smartdocai/growthworker/ReferencePlanner.java): structured local inference and deterministic comparison | Genuine Qwen selected option 2 at 13.086s; quality 0/2 vs reference 1/2 | Genuine historic execution passed; quality experiment failed; no paid API |
-| 5. Multi-model data architecture | [GrowthRepositories](src/main/java/com/akancha/smartdocai/growthworker/GrowthRepositories.java), WorkerContext, WorkerMemory: relational records, JSON evidence, documents, relationship projection, sparse lexical vectors, event history | Relevant memory retrieval and source-ID checks | Historical tests; one MySQL database, no graph DB or vector service |
-| 6. Agent coordination | WorkerRunner, WorkerWorkflow, WorkerContext, WorkerPlanner and GrowthAnalysisService: specialized Java phases sharing persisted state, explicit approval handoff | Context → planning → approval → simulation → measurement trace | Historical pass; modular workflows rather than distributed agents |
-| 7. Evaluation and improvement | [Workflow tests](src/test/java/com/akancha/smartdocai/growthworker/WorkerWorkflowTests.java), [restart tests](src/test/java/com/akancha/smartdocai/growthworker/WorkerRestartTests.java), [evaluation](SUBMISSION.md) | Approved delta 1; rejected and changed-stock delta 0; model failure and retry evidence | Historical pass/adverse evidence; newest suite and full browser acceptance blocked |
+| 1. Business problem & measurable goal | Defined cohorts, goal, threshold, DoD and assumptions | [Goal](GROWTHPILOT.md#business-goal) · [Analysis service](src/main/java/com/akancha/smartdocai/growthworker/GrowthAnalysisService.java) | Historical synthetic pass; real pilot assumptions unvalidated |
+| 2. Context engineering | Owner-scoped evidence, freshness, consent, policies, memory | [Context](src/main/java/com/akancha/smartdocai/growthworker/WorkerContext.java) · [Memory](src/main/java/com/akancha/smartdocai/growthworker/WorkerMemory.java) | Historical tests; free-text policy requires review |
+| 3. Harness engineering | Tool permission, approval, audits, checkpoints, retries and idempotency | [Workflow](src/main/java/com/akancha/smartdocai/growthworker/WorkerWorkflow.java) · [Runner](src/main/java/com/akancha/smartdocai/growthworker/WorkerRunner.java) · [Restart tests](src/test/java/com/akancha/smartdocai/growthworker/WorkerRestartTests.java) | Historical recovery pass; latest MySQL account restart pending |
+| 4. Inference engineering | Provider-independent structured decisions, Qwen and reference comparison | [Local adapter](src/main/java/com/akancha/smartdocai/growthworker/LocalModelPlanner.java) · [Reference](src/main/java/com/akancha/smartdocai/growthworker/ReferencePlanner.java) · [Actual comparison](SUBMISSION.md#latest-live-comparison-qwen25-05b-instruct-q4_k_m-on-cpu) | Genuine workflow passed; quality 0/2 vs 1/2 |
+| 5. Multi-model data architecture | Relational, documents/JSON, relationship projection, sparse lexical vectors, events | [Architecture](SUBMISSION.md#architecture) · [Repositories](src/main/java/com/akancha/smartdocai/growthworker/GrowthRepositories.java) | Historical memory tests; no separate graph/vector engine |
+| 6. Agent & workflow orchestration | Specialized Java context, planner, validation, execution and outcome roles with durable handoffs | [Worker lifecycle](#ai-worker) · [Workflow](GROWTHPILOT.md#phase-3-worker) | Historical tests; modular workflow, not distributed agents |
+| 7. Evaluation & failure handling | Success, rejection, changed-stock, provider failure, recovery and limitations | [Tests](src/test/java/com/akancha/smartdocai/growthworker/WorkerWorkflowTests.java) · [Traces](SUBMISSION.md#evaluation-and-execution-traces) | Earlier measured scenarios; current complete regression pending |
 
-## System architecture
+---
 
-```mermaid
-flowchart TD
-    UI["HTML / CSS / JavaScript<br/>English and Hindi controls"] --> SEC["Spring Security<br/>Session, CSRF, owner checks"]
-    SEC --> SD["SmartDocAI controllers and services"]
-    SEC --> GP["GrowthPilot business and goal APIs"]
-    SEC --> WC["WorkerController<br/>Owner start / approve / reject"]
-    SEC --> RP["BusinessReportController"]
-    SD --> DB[("MySQL<br/>Projects, stores, customers, receipts,<br/>policies, checkpoints and audit events")]
-    GP --> DB
-    SD -. "Explicit document import" .-> GP
-    WC --> FLOW["WorkerWorkflow<br/>Durable state and validation"]
-    RUN["WorkerRunner<br/>Scheduled dispatch and retry"] --> FLOW
-    FLOW --> CTX["WorkerContext / GrowthAnalysisService<br/>Context and opportunity retrieval"]
-    CTX --> MEM["WorkerMemory<br/>Relevant prior outcomes"]
-    CTX --> DB
-    MEM --> DB
-    FLOW --> PLAN["WorkerPlanner interface"]
-    PLAN --> REF["ReferencePlanner<br/>Deterministic"]
-    PLAN --> LLM["LocalModelPlanner<br/>Qwen via loopback llama.cpp / Ollama"]
-    REF --> FLOW
-    LLM --> FLOW
-    FLOW --> APPROVAL["Persisted human review checkpoint"]
-    APPROVAL --> WC
-    FLOW --> EXEC["Server-authorized simulated interaction<br/>Revalidate + evaluate receipts"]
-    EXEC --> DB
-    FLOW --> DB
-    RP --> AGG["BusinessReports<br/>Recorded aggregates / PDF / CSV"]
-    AGG --> DB
-```
+## Evaluation
 
-The report renderer and export service share owner authorization and business records. The model has neither unrestricted SQL access nor external messaging authority.
+### Local inference vs deterministic planning
 
-## Worker lifecycle
-
-```mermaid
-flowchart TD
-    G["Goal configured; merchant starts"] --> P["PENDING"]
-    P --> A["ANALYZING: retrieve context<br/>rank eligible opportunities"]
-    A -->|No eligible action| DONE["COMPLETED / no action"]
-    A --> PL["PLANNING: bounded structured decision"]
-    PL -->|Retryable provider failure| RETRY["Persist attempts + retry time"]
-    RETRY -->|Within budget| PL
-    RETRY -->|Limit reached| FAIL["FAILED"]
-    PL -->|Invalid or unsupported| FAIL
-    PL -->|Valid stop| DONE
-    PL -->|Grounded plan| W["AWAITING_APPROVAL"]
-    W -->|Reject| REJ["REJECTED / no action"]
-    W -->|Approve and review policies| V["Revalidate evidence, consent, stock and goal"]
-    V -->|Changed| FAIL
-    V -->|Valid| X["EXECUTING<br/>Revalidate again; unique action key"]
-    X -->|Evidence changed| FAIL
-    X -->|Commit one simulated interaction| M["Measure recorded receipts"]
-    M --> C["COMPLETED / outcome state"]
-    C -->|Later receipt / reassess| M
-    C -. "Merchant starts another run" .-> G
-```
-
-Pause and resume preserve a run rather than replacing it. The scheduler retrieves due stages after restart; pending approvals wait for the authorized owner. Rejections suppress repeated proposals for the same customer/goal window. Previously completed actions are guarded by a unique database action key and transactionally recorded execution. A completed interaction does not imply a sale; reassessment reads receipts. See [workflow details](GROWTHPILOT.md).
-
-## Context engineering
-
-- Retrieve only the signed-in owner's store and referenced customer/product records. Prioritize recent open product enquiries, then recent purchase lines; deterministic ties use record identifiers.
-- Keep recent receipts, enquiries and interaction references bounded. Match consent and channel preferences; exclude contradictory preferences, opt-outs and missing information.
-- Check positive stock, reliable price and stock observation no more than seven days old. Product recommendations carry their actual evidence IDs, not invented prices.
-- Preserve historical receipt prices independently of current inventory prices. Stale or inconsistent observations carry explicit reasons.
-- Treat customer text and policies as evidence, not execution commands. Explicit `BLOCK_FOLLOWUP` policy title is a deterministic veto; human review is needed for arbitrary free-text conditions.
-- Recall up to three relevant previous outcomes via customer and product relationships and sparse product-name lexical cosine similarity. Decisions, evidence and outcome records persist across runs.
-
-## Harness engineering
-
-| Safeguard | Implementation |
-|---|---|
-| Structured tool contract | WorkerPlanner returns a bounded choice (tool, option, evidence basis) or STOP. Only the server harness invokes action logic. |
-| Authorization | Session and CSRF checks, business ownership, server-derived run owner and scoped referenced records |
-| Approval | Human reviews the draft and policies; reject, pause or resume using authorized run endpoints |
-| Checkpoints | PENDING, ANALYZING, PLANNING, AWAITING_APPROVAL, EXECUTING, COMPLETED, FAILED, REJECTED plus paused flag |
-| Retry | Bounded three attempts, persisted retry time and lease; timeout/malformed/provider failures handled explicitly |
-| Revalidation | Goal, prices, stock, consent and policies checked again before simulated execution |
-| Duplicate prevention | Request key, unique store/customer/goal action key and atomic interaction/checkpoint transaction |
-| Audit | Persisted run event timeline and outcome state; reassess actual recorded receipts |
-
-Public API paths and report parameters are documented in [GROWTHPILOT.md](GROWTHPILOT.md). No real outreach, payment or unrestricted database tool exists.
-
-## Inference and evaluation
-
-| Consideration | Local Qwen2.5-0.5B-Instruct Q4_K_M | Deterministic reference |
+| Dimension | Qwen2.5-0.5B-Instruct Q4_K_M | Reference planner |
 |---|---|---|
-| Planner | Genuine llama.cpp JSON-schema response selects a numbered option | Rule-based ranked evidence selection |
-| Decision quality (two synthetic cases) | 0/2 expected decisions | 1/2 expected decisions |
-| Measured inference latency | 11.935s and 6.922s; separate approved run 13.086s | Not separately timed |
-| Cost | Local CPU/RAM and disk; no paid API | No local model server or API fee |
-| Privacy | Loopback model endpoint; synthetic evidence remains local | No inference server |
-| Best use | Experiment with structured model decisions | Arithmetic, permissions, validation and predictable baseline |
+| Approach | Genuine local llama.cpp constrained menu | Deterministic evidence ranking |
+| Expected decisions (two synthetic cases) | **0/2** | **1/2** |
+| Measured inference latency | 11.935s, 6.922s; approved run 13.086s | Not separately measured |
+| Cost | Local CPU/RAM/disk; no paid API | No model server or paid API |
+| Privacy | Loopback synthetic evidence | No inference server |
+| Observed limitation | Lower-priority source selection; missed free-text policy; earlier malformed output/timeout | Missed arbitrary free-text policy |
+| Reliable use | Bounded structured choice with review | Arithmetic, authorization, validation and repeatable baseline |
 
-The genuine model run reached approval and completed exactly one simulation. It does not establish general model reliability. Earlier invalid responses and a timeout motivated the constrained menu and bounded lease. A model and the rule planner both missed a free-text policy prohibition in the small comparison. The explicit veto and human review are necessary. No deterministic response is represented as LLM output.
+A separate genuine Qwen run selected option 2, reached approval and recorded exactly one simulated interaction. Earlier invalid decisions and timeout drove the bounded menu and lease changes. **A successful execution is not proof of model quality.** Neither approach should bypass deterministic validation or human policy review.
 
-### Measured historical execution traces
+### Recorded reliability evidence
 
-| Case | Recorded state / result | Simulated interaction delta |
+| Historical case | Observed result | Interaction delta |
 |---|---|---:|
-| Approved reference plan and replay | COMPLETED / AWAIT_NEW_RECEIPTS | 1 |
-| Stock changed before approval | FAILED / EVIDENCE_CHANGED | 0 |
-| Merchant rejection | REJECTED / OWNER_REJECTED | 0 |
-| Earlier unavailable local provider | FAILED / PROVIDER_UNAVAILABLE after 3 attempts | 0 |
-| Genuine local Qwen approved flow | Completed once, returning-buyers count remained 4 | 1 |
+| Approve and replay | COMPLETED / AWAIT_NEW_RECEIPTS | 1 |
+| Change stock before approval | FAILED / EVIDENCE_CHANGED | 0 |
+| Reject | REJECTED / OWNER_REJECTED | 0 |
+| Unavailable local provider | FAILED after three attempts | 0 |
+| Restart pending approval | Recovered in file-backed H2; executed once | 1 |
+| Genuine Qwen approval | Completed once; returning buyers remained 4 | 1 |
 
-See [actual event sequences, experimental failures and evaluation](SUBMISSION.md). Latest source contains 27 Java tests; the latest reports and account restart tests were added after the 25-test packaged regression. The standalone frontend report renderer check passed; this is not browser/API acceptance.
-
-## Data architecture and coordination
-
-| Representation | Use |
+| Test evidence | Result |
 |---|---|
-| Relational MySQL | Users, stores, products, customers, receipts, goal and interactions |
-| Documents and JSON | Explicit store policies, evidence snapshots, measured results and generated SmartDocAI documents |
-| Relationships | Customer-to-product, receipt and enquiry links, prior action context |
-| Sparse lexical vectors | Product-name token similarity for bounded memory selection |
-| Execution history | Durable run state, attempt timestamps, approval events and outcome |
+| Earlier packaged regular regression | **23 passed, 0 failed, 2 skipped** (25 discovered) |
+| Latest source | 27 Java tests; latest account-restart and report tests not completed |
+| Standalone report renderer | Passed; not a browser/API acceptance test |
+| Latest complete Java package, MySQL restart, desktop/mobile reporting/export | Pending; execution environment safety blocker |
 
-Multiple engines are unnecessary at this prototype scale. Specialized Java workflows coordinate through a single persisted state and server-authorized handoffs. A dedicated semantic index and distributed agents would add operational complexity without demonstrated value for this small dataset.
+[Actual event sequences and evaluation report →](SUBMISSION.md#final-packaged-mysql-execution-traces)
 
-## Technology stack and repository map
+## Technology stack
 
-| Layer | Technology |
+| Layer | Technologies |
 |---|---|
-| Server | Java 21, Spring Boot 3.5, Spring MVC, Spring Security, Spring Data JPA |
-| Persistence | MySQL 8; isolated H2 in standard tests |
-| Interface | HTML, CSS and vanilla JavaScript, no frontend build tool required |
-| Inference | Local Qwen through llama.cpp or compatible Ollama endpoint, deterministic reference |
-| Export | OpenPDF, UTF-8 CSV, browser A4 print stylesheet |
-| Build/test | Maven wrapper, JUnit, Spring MockMvc, Node renderer smoke test |
+| Backend | Java 21 · Spring Boot 3.5 · Spring MVC · Spring Security · Spring Data JPA |
+| Data | MySQL 8 · H2 for isolated tests |
+| Frontend | HTML · CSS · vanilla JavaScript |
+| Inference | Qwen · llama.cpp · optional Ollama-compatible local adapter · deterministic reference |
+| Build and tests | Maven wrapper · JUnit · Spring MockMvc · Node renderer smoke test |
+| Reports | OpenPDF · UTF-8 CSV · A4 print CSS |
 
-```text
-src/main/java/com/akancha/smartdocai/
-  config/ controller/ service/ repository/ entity/ dto/   SmartDocAI + shared auth
-  growthworker/                                          Business, worker, reports
-src/main/resources/
-  application.properties                                 Environment-backed config
-  static/                                                Both web workspaces
-src/test/java/                                           Regression and live opt-in tests
-src/test/js/                                             Renderer smoke test
-README.md                                                Overview and setup
-GROWTHPILOT.md                                             Workflow / API / engineering notes
-SUBMISSION.md                                             Technical evaluation and evidence
-.env.example                                              Configuration template
-```
+## Quick start
 
-## Setup and execution
+**Requirements:** Java 21 or compatible newer JDK, MySQL 8, Git, Maven/wrapper. Node is optional for the renderer test. Use an isolated synthetic database and keep credentials out of Git.
 
-### Prerequisites
+> Run Java only in an authorized environment verified safe. The historical development telemetry safety blocker is unresolved; these are setup instructions, not evidence of a new passing build.
 
-Java 21 or compatible newer JDK, MySQL 8, Git and Maven (or Maven wrapper). Node is optional for the standalone renderer test. Use local synthetic data and a dedicated development database. Do not commit passwords or model files.
-
-The current development environment has an unresolved Java telemetry safety restriction. Only execute Java after the environment is verified safe; do not disable security controls. The commands below are normal setup for an authorized environment, not a claim that the latest build ran.
-
-### 1. Clone and configure
+**1. Clone and configure**
 
 ```powershell
-git clone https://github.com/AkanchaRani/SmartDocAI.git
+git clone -b feature/autonomous-ai-worker https://github.com/AkanchaRani/SmartDocAI.git
 cd SmartDocAI
-git switch feature/autonomous-ai-worker
 ```
 
-The feature branch will be available on GitHub only after publication approval. Create an empty MySQL schema such as `smartdocai_demo` and a scoped database user through your local MySQL administration tool. Do not use an existing production database. Set environment variables in your shell (example placeholders):
+Create an empty MySQL schema (e.g. `smartdocai_demo`) and a scoped local database user through MySQL administration. Set environment variables in PowerShell:
 
 ```powershell
 $env:SMARTDOC_DB_URL = 'jdbc:mysql://localhost:3306/smartdocai_demo'
@@ -253,38 +292,26 @@ $env:SMARTDOC_DB_PASSWORD = '<local database password>'
 $env:GROWTH_MODEL_BACKEND = 'reference'
 ```
 
-See [.env.example](.env.example). Hibernate uses `update`; maintain the same database for account persistence. Set `SMARTDOC_SECURE_COOKIE=true` for HTTPS deployments. For an existing legacy database, back up securely, stop older app instances, rotate historically exposed credentials and allow the BCrypt migration to complete. Keep any pre-migration backup restricted.
-
-### 2. Build and test
+**2. Build, test and start**
 
 ```powershell
 .\mvnw.cmd package
-# with dependencies already cached:
-mvn -o package
+# Optional independent frontend check:
 node src/test/js/reports-render.test.cjs
-```
-
-The standard test profile uses an isolated H2 database. Optional live tests are skipped unless explicitly enabled. Do not run a test profile against real customer data. The last finished regression preceded the latest report and authentication restart tests.
-
-### 3. Start the application
-
-```powershell
 java -jar target/smartdoc-ai-0.0.1-SNAPSHOT.jar
 ```
 
-Open [http://localhost:8080/](http://localhost:8080/). Register with synthetic details, sign in and choose a workspace. Reuse the same DB configuration after restart. Existing local checkout only: `Start-LocalPreview.ps1` reuses an explicitly imported isolated persistent preview on port 64329; it is not required for a fresh clone and is not currently verified online.
+Open [http://localhost:8080/](http://localhost:8080/). Register a synthetic account → choose Autonomous AI Worker → Load sample store → Worker → Start worker → review evidence and approve/reject. Switch back to SmartDocAI without a new login. Standard tests use isolated H2; the two live model tests are opt-in. Reuse the same MySQL configuration after restart; do not use the disposable test database for persistent accounts. The existing local persistent-preview launcher is optional and requires its explicitly imported preview configuration.
 
-### 4. Optional local Qwen inference
+**3. Optional genuine local inference**
 
-The reference planner requires no model download. To reproduce the local experiment, obtain a trusted [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases) and official [Qwen2.5-0.5B-Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) (Q4_K_M). Check publisher integrity information; store the model and executable outside tracked paths. CPU-only inference needs additional free RAM and disk; previous weight size was about 491 MB, and a rough 1–2 GiB free RAM estimate is not a measured peak.
-
-Start the local server using its documented compatible executable (adjust paths):
+Obtain a trusted [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases) and official [Qwen2.5-0.5B-Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) Q4_K_M model. Verify integrity and keep binaries/weights outside the repository.
 
 ```powershell
 & '<path-to-llama-server.exe>' -m '<path-to-Qwen-GGUF>' --host 127.0.0.1 --port 11434 --ctx-size 2048
 ```
 
-In the app shell, select the model/server name exposed by that endpoint:
+In the application shell, set the actual model/server name:
 
 ```powershell
 $env:GROWTH_MODEL_BACKEND = 'llamacpp'
@@ -294,42 +321,30 @@ $env:GROWTH_MODEL_TIMEOUT_MS = '90000'
 java -jar target/smartdoc-ai-0.0.1-SNAPSHOT.jar
 ```
 
-Alternatively, use a compatible local Ollama server and set backend to `ollama` with the actual installed model name. No cloud API key or external payment is required. Run opt-in evaluation only with a functioning eligible local model:
+For explicit live evaluation, with the server running, set `GROWTH_LIVE_EVAL=true` and run `mvn '-Dtest=LivePlannerEvaluationTests,LiveWorkerWorkflowTests' test`. Quality failures are real failures, not reference fallbacks. Clear the flag afterwards. [Environment template](.env.example) · [Inference modes and hardware experiment](GROWTHPILOT.md#inference-modes)
 
-```powershell
-$env:GROWTH_LIVE_EVAL = 'true'
-mvn '-Dtest=LivePlannerEvaluationTests,LiveWorkerWorkflowTests' test
-```
+## Documentation hub
 
-Do not interpret an opt-in quality assertion failure as a passing model benchmark. Clear the opt-in flag for normal regression testing.
-
-## Demo workflow
-
-1. Sign in → Autonomous AI Worker → Load sample store. Review goal and recorded rate.
-2. Customers → catalogue → transactions → store policies; review evidence and permissions.
-3. Worker → Start worker → inspect planner identity and evidence → review policies → Approve simulation. Check timeline and receipt-based outcome.
-4. Fresh synthetic scenarios: reject a proposal, or change selected inventory before approval and inspect failure. Pause/resume, restart and verify no duplicate action.
-5. Overview → Analytics; choose dates and grouping. Reports & Analytics → select report and preview → PDF/CSV/Print. These newest exports await live acceptance.
-6. Switch workspace to SmartDocAI → create synthetic technical project → generate documentation and PDF.
-
-## Screenshots
-
-The following existing SmartDocAI screenshots are historical UI captures, not screenshots of the newest GrowthPilot release. No new browser capture is represented as verified.
-
-| SmartDocAI dashboard | Documentation generation |
+| Explore | Technical documentation |
 |---|---|
-| ![Historical SmartDocAI dashboard](src/main/java/image/dashboard.png) | ![Historical documentation generation](src/main/java/image/generate.png) |
+| Architecture and data design | [Architecture and evidence](SUBMISSION.md#architecture) |
+| Goal, context and ownership | [Business goal](GROWTHPILOT.md#business-goal) · [Context validation](GROWTHPILOT.md#context-and-ownership) |
+| Worker, tools and harness | [Workflow](GROWTHPILOT.md#phase-3-worker) · [Permissions](GROWTHPILOT.md#handoffs-and-permissions) |
+| Model experiment and lessons | [Evaluation](GROWTHPILOT.md#final-local-inference-and-memory-update) |
+| Execution traces and failure scenarios | [Evidence](SUBMISSION.md#evaluation-and-execution-traces) |
+| Engineering decisions | [Engineering notes](GROWTHPILOT.md#engineering-and-evaluation-notes) |
+| Reporting API contract | [Reports & analytics](GROWTHPILOT.md#reports--analytics) |
+| Security, limits and pending acceptance | [Acceptance review](SUBMISSION.md) |
 
-## Limitations and next steps
+### Known limitations
 
-- Synthetic business measurements and simulated actions cannot show actual retention impact or revenue growth.
-- Lightweight local Qwen quality is limited; unrestricted policy interpretation requires human judgment. The default deterministic planner is not LLM output.
-- One intervention per run; repeated runs need merchant initiation. No autonomous multi-campaign scheduling or real messaging.
-- Inventory is the latest recorded observation, not a reconstructed historical stock ledger. Goal dates, receipt dates and UTC audit timestamps are distinct.
-- Report controls support Hindi where practical; PDF text uses existing English font support. Latest browser acceptance and exports remain pending.
-- Low connectivity requires online writes; larger businesses need pagination, more selective retrieval and load testing.
-- Current Java execution blocker prevents latest packaging, 27-test regression and persistent MySQL restart acceptance. Existing evidence is dated, not re-run.
+Synthetic data only; no proven business impact. One intervention per merchant-started run. Small model quality is limited; arbitrary free-text policies require human interpretation. Inventory is a current observation, not historical ledger. Low connectivity requires online writes. Latest report browser acceptance, persistent MySQL account recovery and the 27-test regression remain pending. The latest execution block must be resolved without bypassing security controls.
 
-**Further reading:** [Technical workflow and API](GROWTHPILOT.md) · [Architecture, execution traces and evaluation](SUBMISSION.md)
+---
 
-This repository intentionally excludes private submission drafts, recordings, real credentials, database copies, model weights, jars and generated logs. Historical credential revocation must be confirmed before publishing the branch.
+<div align="center">
+
+**GrowthPilot AI · SmartDocAI**<br>
+<sub>Built around evidence, permission and measurable outcomes. Technical prototype for the Eko AI Automation and Software Development internship assignment.</sub>
+
+</div>
