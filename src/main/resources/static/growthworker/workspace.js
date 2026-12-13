@@ -9,6 +9,7 @@ const tabs = {
     transactions: ["Transactions", "बिक्री"],
     opportunities: ["Opportunities", "वापसी के अवसर"],
     goal: ["Goal", "लक्ष्य"],
+    reports: ["Reports & Analytics", "रिपोर्ट और विश्लेषण"],
     policies: ["Store policies", "दुकान के नियम"]
 };
 const reasons = {
@@ -41,7 +42,7 @@ const reasons = {
 };
 let hindi = false;
 let current = "overview";
-const tabIcons = {worker:"✦", overview:"▦", customers:"◎", products:"▤", transactions:"≡", opportunities:"◈", goal:"⊙", policies:"▧"};
+const tabIcons = {reports:"▥",worker:"✦", overview:"▦", customers:"◎", products:"▤", transactions:"≡", opportunities:"◈", goal:"⊙", policies:"▧"};
 let shops = [];
 let state;
 let busy = false;
@@ -130,9 +131,10 @@ function render() {
     el("actions").innerHTML += action("sample", t("Load sample", "नमूना लोड करें")) + action("editShop", t("Store details", "दुकान की जानकारी")) + action("refresh", t("Refresh", "फिर लोड करें"));
     nav.innerHTML = Object.entries(tabs).map(([key, names]) => action(key, `<span class="nav-icon" aria-hidden="true">${tabIcons[key]}</span><span>${t(...names)}</span>`)).join("");
     nav.querySelector('[data-action="' + current + '"]').setAttribute("aria-current", "page");
-    const views = {overview, customers, products, transactions, opportunities, goal, policies, worker: workerView};
+    const views = {overview, customers, products, transactions, opportunities, goal, policies, worker: workerView, reports: reportView};
     el("page").innerHTML = views[current]();
     if (current === "worker") loadWorker();
+    if (current === "overview" || current === "reports") loadReport();
 }
 
 function heading(button = "") {
@@ -182,7 +184,7 @@ function overview() {
         <div class="sales-summary"><div><span>${t("Recorded sales","दर्ज बिक्री")}</span><b>${money(receiptCents/100)}</b><small>${t("All recorded receipts","सभी दर्ज रसीदें")}</small></div><div><span>${t("Average receipt","औसत रसीद")}</span><b>${receiptCount ? money(receiptCents/100/receiptCount) : "—"}</b><small>${t("Sales divided by receipt count","बिक्री ÷ रसीदें")}</small></div><div><span>${t("Out of stock","स्टॉक खत्म")}</span><b>${state.products.filter(product=>Number(product.details.unitsInStock)===0).length}</b><small>${t("Catalogue items","कैटलॉग के सामान")}</small></div></div>
         <div class="grid">${goalCard()}<article class="card">
         <div class="row"><h2>${t("Away the longest", "सबसे लंबे समय से अनुपस्थित")}</h2>${action("opportunities", t("See all", "सभी देखें"))}</div>
-        ${rows || t("No inactive customers.", "कोई निष्क्रिय ग्राहक नहीं है।")}</article></div>`;
+        ${rows || t("No inactive customers.", "कोई निष्क्रिय ग्राहक नहीं है।")}</article></div>` + analyticsPanel(true);
 }
 
 function lastVisit(row) {

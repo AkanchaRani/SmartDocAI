@@ -73,6 +73,36 @@ class GrowthPilotTests {
     }
 
     @Test
+    void reportsMatchReceiptsRespectDatesAndProtectExports() throws Exception {
+        String shop=sample();
+        String query="?from=2026-06-01&to=2026-06-30&kind=MONTHLY&group=DAILY";
+        JsonNode snapshot=read(shop+"/snapshot");
+        BigDecimal total=BigDecimal.ZERO;
+        for(JsonNode p:snapshot.get("transactions"))if(p.get("purchasedOn").asText().startsWith("2026-06"))
+            total=total.add(p.get("total").decimalValue());
+        JsonNode report=read(shop+"/reports"+query);
+        BigDecimal chartTotal=BigDecimal.ZERO;
+        for(JsonNode point:report.at("/charts/0/points"))chartTotal=chartTotal.add(point.get("value").decimalValue());
+        assertThat(chartTotal).isEqualByComparingTo(total);
+        assertThat(report.at("/charts/0/points").size()).isEqualTo(30);
+        assertThat(report.toString()).doesNotContain("Bhavna","customerAlias","question");
+        var retention=read(shop+"/reports?from=2026-06-01&to=2026-06-30&kind=RETENTION&group=MONTHLY");
+        assertThat(retention.at("/charts/1/points/0/value").decimalValue()).isEqualByComparingTo("50");
+        var empty=read(shop+"/reports?from=2026-01-01&to=2026-01-02&kind=SALES&group=DAILY");
+        assertThat(empty.at("/charts/0/points/0/value").decimalValue()).isEqualByComparingTo("0");
+        byte[] pdf=mvc.perform(get(shop+"/reports/pdf"+query).with(owner)).andExpect(status().isOk())
+            .andExpect(content().contentType("application/pdf")).andReturn().getResponse().getContentAsByteArray();
+        assertThat(new String(pdf,0,4,java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+        String csv=mvc.perform(get(shop+"/reports/csv"+query).with(owner)).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).contains("Recorded sales","Synthetic store records").doesNotContain("Bhavna");
+        for(String suffix:List.of("", "/csv", "/pdf")){
+            mvc.perform(get(shop+"/reports"+suffix+query)).andExpect(status().isUnauthorized());
+            mvc.perform(get(shop+"/reports"+suffix+query).with(other)).andExpect(status().isNotFound());
+        }
+        mvc.perform(get(shop+"/reports?from=2026-06-30&to=2026-06-01").with(owner)).andExpect(status().isBadRequest());
+    }
+    @Test
     void sampleIsRepeatableAndCountsReturningCustomersOnce() throws Exception {
         String shop = sample();
         assertThat(sample()).isEqualTo(shop);

@@ -1,0 +1,12 @@
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const context=vm.createContext({document:{addEventListener(){}}, t:(en)=>en, esc:v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;"), money:v=>"INR "+v, hindi:false, Intl,Date});
+vm.runInContext(fs.readFileSync("src/main/resources/static/growthworker/reports.js","utf8"),context);
+const result=vm.runInContext('reportChart({title:"Sales",unit:"INR",points:[{label:"<unsafe>",value:10},{label:"Zero",value:0},{label:"Missing",value:null}]})',context);
+assert(result.includes("width:100%"));
+assert(result.includes("width:0%"));
+assert(result.includes("&lt;unsafe>"));
+assert(!result.includes("<unsafe>"));
+assert(result.includes("N/A"));
+assert(vm.runInContext('reportChart({title:"Empty",unit:"units",points:[]})',context).includes("No records"));
+assert.equal(vm.runInContext('shiftDate("2026-06-01",-1)',context),"2026-05-31");
+console.log("PASS report renderer: values, empty/null, escaping, date boundary");

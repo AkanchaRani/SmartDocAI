@@ -156,7 +156,7 @@ class GrowthAnalysisService {
         return new Metrics(baseline, measurement, status);
     }
 
-    private static Rate rate(LocalDate start, LocalDate end, LocalDate asOf, List<Purchase> purchases) {
+    static Rate rate(LocalDate start, LocalDate end, LocalDate asOf, List<Purchase> purchases) {
         if (asOf.isBefore(start)) return new Rate(start, null, 0, 0, null);
         LocalDate through = end.isAfter(asOf) ? asOf : end;
         var eligible = new HashSet<Long>();

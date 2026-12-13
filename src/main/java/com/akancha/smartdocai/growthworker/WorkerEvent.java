@@ -22,4 +22,8 @@ class WorkerEvent {
 }
 interface WorkerEvents extends JpaRepository<WorkerEvent,Long> {
     List<WorkerEvent> findByRunIdOrderByIdAsc(Long runId);
+    @org.springframework.data.jpa.repository.Query("select e.activity, count(e) from WorkerEvent e, WorkerRun r where e.runId=r.id and r.businessId=:business and e.recordedAt>=:start and e.recordedAt<:end and e.activity in ('OWNER_APPROVED','OWNER_REJECTED','SIMULATE_FOLLOWUP') group by e.activity")
+    List<Object[]> reportEvents(@org.springframework.data.repository.query.Param("business") long business,
+            @org.springframework.data.repository.query.Param("start") Instant start,
+            @org.springframework.data.repository.query.Param("end") Instant end);
 }

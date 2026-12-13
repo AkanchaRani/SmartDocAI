@@ -163,3 +163,36 @@ fieldset { min-width:0; margin:12px 0; border:1px solid var(--line); border-radi
 .onboarding-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; margin-top:15px; }
 @media(max-width:1050px) { .worker-layout { grid-template-columns:1fr; } .worker-layout .hero { position:static; } }
 @media(max-width:640px) { .sales-summary { grid-template-columns:1fr; } .sales-summary > div + div { border-left:0; border-top:1px solid var(--line); } .onboarding-grid { grid-template-columns:1fr; } }
+
+.analytics-section {margin-top:20px;min-width:0}
+.report-controls {display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:12px 0;padding:14px;background:white;border:1px solid var(--line);border-radius:12px}
+.report-controls label {flex:1 1 145px;display:grid;gap:5px;min-width:0;font-size:.85rem}
+.report-controls label:has(select[hidden]) {display:none}
+.report-controls input,.report-controls select {width:100%;min-width:0}
+.report-help {font-size:.84rem;color:var(--muted)}
+.report-export {margin:14px 0}
+.report-banner {padding:18px;border-radius:12px;background:#e8f3f5;color:#173d50;margin:14px 0}
+.report-banner h2 {margin:5px 0;overflow-wrap:anywhere}
+.report-banner p {margin:4px 0;font-size:.88rem}
+.report-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.report-chart {min-width:0;overflow:hidden}
+.report-chart h3,.report-table h3,.report-notes h3 {margin:0 0 9px}
+.report-bars {display:grid;gap:10px;max-height:410px;overflow:auto;padding:5px 2px}
+.report-bar {display:grid;grid-template-columns:minmax(85px,1.2fr) minmax(45px,1.1fr) minmax(50px,auto);align-items:center;gap:8px;font-size:.76rem;min-width:0}
+.report-bar span {overflow-wrap:anywhere}
+.report-bar b {text-align:right;overflow-wrap:anywhere}
+.report-track {height:12px;background:#e7eef4;border-radius:6px;overflow:hidden}
+.report-track i {display:block;height:100%;background:#197e86;border-radius:6px}
+.report-bar:focus-visible {outline:2px solid #176db1;outline-offset:2px}
+.report-table,.report-notes {margin-top:14px}
+.report-notes li {margin:7px 0;overflow-wrap:anywhere}
+@media(max-width:760px){.report-grid{grid-template-columns:1fr}.report-controls label{flex-basis:125px}}
+@page {size:A4;margin:12mm}
+@media print {
+ body:has(.report-document) .app-header,body:has(.report-document) .sidebar,body:has(.report-document) .store,body:has(.report-document) .notice,body:has(.report-document) .heading,body:has(.report-document) .report-controls,body:has(.report-document) .report-help,body:has(.report-document) .report-export,body:has(.report-document) .analytics-section>.row {display:none!important}
+ body:has(.report-document) .app-shell,body:has(.report-document) .workspace-content {display:block!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important}
+ body:has(.report-document) .workspace-content {background:white;color:#172b3a}
+ .report-grid {display:block}.report-chart,.report-table,.report-notes {box-shadow:none;border:1px solid #cbd5df;margin:8px 0;break-inside:auto}
+ .report-bars {max-height:none;overflow:visible}.report-bar {break-inside:avoid}.report-track i,.report-banner {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .report-table table {min-width:0;width:100%;font-size:9pt;table-layout:fixed}.report-table td,.report-table th {overflow-wrap:anywhere;padding:4px}.report-table .tablebox{overflow:visible} .report-table tr{break-inside:avoid}
+}
