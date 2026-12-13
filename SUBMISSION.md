@@ -120,3 +120,42 @@ The final standard JAR was served on two fresh isolated MySQL instances and both
 The recorded direct-browser blockers and the 0/2 model quality score are limitations to disclose in the final demo. Do not claim that the model reliably interprets policies or that a real customer returned because of an intervention.
 
 **Final regression verification:** 22 regular tests passed on H2 and 22 passed with the isolated MySQL 8.0.46 configuration. Each run discovered 24 tests, with 2 opt-in live tests skipped and zero failures or errors. The dedicated live-model workflow passed separately. The restart regression uses isolated file-backed H2.
+
+## Final readiness review (checkpoint 1fb1851)
+
+The source and recorded test evidence were reviewed against the seven requirement areas above. References for the reviewer:
+
+- Goal and customer evidence: GrowthAnalysisService, GrowthDtos, GrowthPilotTests.
+- Context and multi-model memory: WorkerContext, WorkerMemory, GrowthRepositories and the relevant-outcome memory test. The vector representation is sparse lexical overlap and relationships are relational projections; no dense embeddings or separate graph database are claimed.
+- Harness, specialized workflow and human assistance: WorkerWorkflow, WorkerRunner, WorkerRun, WorkerEvent, WorkerController, WorkerWorkflowTests and WorkerRestartTests. These are coordinated Java roles with one planner invocation per run.
+- Inference: WorkerPlanner, LocalModelPlanner, ReferencePlanner, LocalModelPlannerTests, LivePlannerEvaluationTests and LiveWorkerWorkflowTests. Genuine Qwen execution passed; the two-case decision quality comparison failed, as recorded above.
+- SmartDocAI preservation: WorkspaceSecurityTests verifies registration, login, workspace switching, project/document/PDF behavior and authorization boundaries.
+
+The final packaged artifact, H2/MySQL suites and live Qwen results were checked against existing logs. No new inference or regression experiment was needed for this review.
+
+### Pre-push security review
+
+The current tracked configuration reads credentials from environment variables. The example configuration and README use placeholders. The tracked-file and history pattern checks found no common API token or private-key format. This is a targeted scan, not a guarantee that every possible secret format was detected. The local Qwen weights, runtime, JAR, logs, isolated database files and local .env are ignored. No model or large binary is tracked; the largest reachable blob is an existing signup screenshot (130971 bytes). Existing UI screenshots show the author's first name and an example project name, with blank login and registration fields.
+
+A literal database password assignment exists in historical commit e51d4e8 and is already reachable from origin/main. Its value is redacted. Treat it as exposed and rotate it if it is still used; verify its revocation before publishing. History cleanup across remote branches would require a separately coordinated decision. The current review neither prints the value nor changes database accounts or Git history.
+
+### Demo recording checklist (4 minutes)
+
+Before recording, open the local preview at http://127.0.0.1:8080/login.html while it is running, or start the application using the README instructions and an isolated demo schema. The temporary preview uses the reference/deterministic planner. Register an invented demo name and an email ending in example.test, and log in before capturing the screen so no password is visible. Close unrelated windows and notifications.
+
+1. Start screen recording using Windows Snipping Tool (Record) or your preferred recorder. Capture the browser window and enable your microphone. Introduce GrowthPilot as a synthetic grocery-business worker.
+2. Choose Autonomous AI Worker. Click Load sample store. Show Overview and explain the 40% baseline, 50% measured rate and 60% target. Show the customer opportunities, product catalogue, consent and policy records.
+3. Select Worker and click Start worker. Wait for the proposal. Show the planner label, proposed customer, product, supporting sources and the review checkpoint. Explain the reference planner on the preview.
+4. Expand the policies and review the proposed action. Tick the policy review checkbox and click Approve simulation. Wait for Completed. Show the timeline, one simulated interaction and repeat-buyer count remaining 4/8. Use Check later receipts to demonstrate reassessment.
+5. Start a new run if another eligible opportunity exists. Click Reject, or in Catalogue change the selected product's units in stock to zero before approving, then show the failed/rejected state and zero new simulated interactions. For a reproducible adverse trace, use the verified traces above; a given store may have no further eligible opportunities after an action. A second newly registered synthetic merchant can load a fresh sample independently.
+6. Show the actual genuine model evidence separately: in PowerShell from the repository, run Get-Content target/local-llm/live-workflow4.log | Select-String 'LIVE workflow|BUILD SUCCESS'. Show the recorded Qwen selection, 13086 ms, approval stage and one interaction. Clearly say the displayed preview uses the reference planner. Report the Qwen 0/2 and reference 1/2 quality comparison and why approval and deterministic checks remain necessary.
+7. Switch workspace to SmartDocAI. Open the dashboard, create a synthetic technical project, generate documentation and open its PDF. Explain that this existing functionality shares the same login and is preserved.
+8. Briefly show the architecture diagram and test counts. End with limitations and the next evaluation step (larger model and representative consented data). Stop recording, play the clip back, and check that no credentials, private data or unverified claims appear. Save the video locally for submission.
+
+The local preview is a temporary isolated synthetic service. The original sample may be loaded again using a separate synthetic account. No real customer messages are sent.
+
+### Final preview and browser result
+
+The standard JAR started on a new isolated synthetic MySQL schema and returned HTTP 200 at http://127.0.0.1:8080/login.html. The preview is available while the temporary local service is running, with the reference planner selected. The final headless Edge attempts reached DevTools but timed out on Log.enable and Network.enable. A reduced DevTools attempt reached a complete renderer, then the browser stopped responding; its process log reported GPU context and crashpad failures. No fresh end-to-end direct walkthrough is claimed. The earlier successful direct Phase 2 browser and Phase 3 renderer results above still apply to the unchanged frontend. Use the preview for an interactive walkthrough.
+
+Repository publication decision: confirm the old database credential is revoked and resolve any history cleanup before authorizing a push. The repository also has no standalone LICENSE file; the owner can decide on licensing before making it available as an open-source project.

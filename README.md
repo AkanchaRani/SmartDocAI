@@ -319,7 +319,7 @@ This project is developed for educational and learning purposes.
 ⭐ If you found this project useful, don't forget to Star this repository.
 ## GrowthPilot AI (Eko autonomous worker assignment)
 
-SmartDocAI includes a separate grocery growth workspace. A synthetic merchant selects a repeat-purchase goal, loads a reproducible store and starts a worker run. The worker retrieves eligible buyers, grounded enquiries and purchases, checks stock and permission, selects a proposed follow-up, waits for owner approval and records one simulated interaction. Real receipts alone determine progress.
+SmartDocAI includes a separate grocery growth workspace. A synthetic merchant selects a repeat-purchase goal, loads a reproducible store and starts a worker run. The worker retrieves eligible buyers, grounded enquiries and purchases, checks stock and permission, selects a proposed follow-up, waits for owner approval and records one simulated interaction. Recorded receipts alone determine progress; the demo receipts are synthetic.
 
 ### Run locally on Windows
 
