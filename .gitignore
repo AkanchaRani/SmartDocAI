@@ -39,3 +39,6 @@ build/
 /application-local.properties
 /src/main/resources/application-local.properties
 *.log
+
+# Persistent local preview data and credentials
+/.local-preview/

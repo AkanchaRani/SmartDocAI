@@ -339,3 +339,21 @@ java -jar target/smartdoc-ai-0.0.1-SNAPSHOT.jar
 Open http://localhost:8080, register a synthetic account, choose Autonomous AI Worker, load the sample store and select Worker. Start a run and review the evidence and policies before approving the simulation. You can switch back to SmartDocAI from the same session.
 
 The opt-in live tests require the local inference server and GROWTH_LIVE_EVAL=true. Use -Dtest=LivePlannerEvaluationTests,LiveWorkerWorkflowTests. The regular test suite uses isolated H2 and controlled provider fixtures. See [GrowthPilot implementation and evaluation](GROWTHPILOT.md) and [submission materials](SUBMISSION.md) for the architecture, evidence and limitations.
+
+### Persistent Windows preview (do not switch databases between logins)
+
+The regular application uses the configured `SMARTDOC_DB_URL`, `SMARTDOC_DB_USER` and `SMARTDOC_DB_PASSWORD`. Always use the same MySQL schema. Hibernate is configured with `update`, not `create-drop`. The automated-test profile is intentionally disposable and must never be used for personal preview accounts.
+
+For this Windows checkout, the prior preview instances were isolated synthetic MySQL schemas with generated names and ports. Switching to a different preview did not migrate accounts; a valid password for a user in another database cannot authenticate here.
+
+`Start-LocalPreview.ps1` is a local-only launcher for a persistent copy of the last isolated preview. The first import requires an explicitly selected stopped preview metadata file (for example `target/redesign-final-preview.json`). It copies, rather than replaces, the original database. It stores the copy and Windows-user-encrypted database credentials under the ignored `.local-preview/` directory, outside Maven's `target/`. Once initialized, run:
+
+```powershell
+.\Start-LocalPreview.ps1
+# To restart only the previously launched application:
+.\Start-LocalPreview.ps1 -Restart
+```
+
+The fixed preview URL is `http://127.0.0.1:64329/` and the private MySQL port is 64330. The launcher refuses to silently create or replace a database when configuration is missing or inconsistent. Keep the original preview directories intact; accounts originally created on a different historical schema require recovery from that schema rather than another registration. The project's ordinary externally configured MySQL usage remains unchanged.
+
+Verification note: the latest isolated preview data was copied and MySQL recovered on port 64330. Subsequent application launch and the new restart regression execution were interrupted by the execution environment's outbound telemetry safety block; a completed end-to-end result is not yet established.
