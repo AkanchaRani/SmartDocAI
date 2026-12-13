@@ -32,17 +32,36 @@ Find customers who stopped returning, ground follow-ups in real records, ask the
 </tr>
 </table>
 
-> **Engineering status:** Earlier packaged build: **23 passed · 0 failed · 2 optional live tests skipped**. The latest source has 27 Java tests; full Java execution and browser acceptance are pending due to an unresolved environment telemetry safety restriction. The older verified artifact (checkpoint `69b8d6b`) does not include the latest analytics/reports. [Read actual evidence and limitations →](SUBMISSION.md#current-acceptance-review---implementation-checkpoint-18a5150-13-december-2026)
+> **Prototype:** Synthetic data and simulated actions. [Verification and limitations](#evaluation).
 
 ## Overview
 
 A local grocery owner knows which items sold, but may not know which previous buyers have stopped returning, how to respond to an enquiry, or whether a follow-up is supported by available stock. GrowthPilot AI extends the existing **SmartDocAI** project to turn those records into a bounded, reviewable action.
 
-The worker is more than a dashboard or chatbot: it pursues a configured measurable goal, selects an evidence-grounded intervention, persists state across runs, waits for human approval, simulates execution and reassesses recorded outcomes. Each run handles one intervention. The merchant initiates further runs.
+Unlike a chatbot, the worker pursues a measurable goal, persists a grounded plan, waits for approval and measures recorded outcomes.
+
+### Product showcase
+
+<table>
+<tr>
+<td width="50%"><strong>Store overview</strong><br><a href="docs/readme/growthpilot-overview.png"><img src="docs/readme/growthpilot-overview.png" alt="Actual historical GrowthPilot overview with recorded sales, customers and goal" width="480"></a></td>
+<td width="50%"><strong>Worker approval checkpoint</strong><br><a href="docs/readme/growthpilot-approval.png"><img src="docs/readme/growthpilot-approval.png" alt="Actual historical GrowthPilot deterministic plan, evidence and owner review" width="480"></a></td>
+</tr>
+<tr>
+<td><sub>Recorded business data and repeat-purchase goal.</sub></td>
+<td><sub>Grounded options and a human-in-the-loop checkpoint.</sub></td>
+</tr>
+<tr>
+<td><strong>SmartDocAI dashboard</strong><br><a href="src/main/java/image/dashboard.png"><img src="src/main/java/image/dashboard.png" alt="Existing historical SmartDocAI dashboard" width="480"></a></td>
+<td><strong>Document generation</strong><br><a href="src/main/java/image/generate.png"><img src="src/main/java/image/generate.png" alt="Existing historical SmartDocAI document generation view" width="480"></a></td>
+</tr>
+</table>
+
+<sub>Genuine historical application captures. GrowthPilot data is synthetic; the latest reporting UI is not shown. Select an image to inspect it at full size.</sub>
 
 ### One application • Two independent workspaces
 
-<p align="center"><img src="docs/readme/workspaces.png" width="88%" alt="Actual historical workspace selection screen with SmartDocAI and GrowthPilot AI choices"></p>
+<p align="center"><a href="docs/readme/workspaces.png"><img src="docs/readme/workspaces.png" width="760" alt="Historical workspace selection: SmartDocAI and GrowthPilot AI"></a></p>
 
 | **SmartDocAI** — technical documentation | **GrowthPilot AI** — business growth |
 |---|---|
@@ -64,24 +83,6 @@ flowchart LR
   class R navy
 ```
 
-### Product showcase
-
-<table>
-<tr>
-<td width="50%"><strong>Store overview</strong><br><img src="docs/readme/growthpilot-overview.png" alt="Actual historical GrowthPilot overview with recorded sales, customers and goal"></td>
-<td width="50%"><strong>Worker approval checkpoint</strong><br><img src="docs/readme/growthpilot-approval.png" alt="Actual historical GrowthPilot deterministic plan, evidence and owner review"></td>
-</tr>
-<tr>
-<td><sub>Recorded business data and repeat-purchase goal.</sub></td>
-<td><sub>Grounded options and a human-in-the-loop checkpoint.</sub></td>
-</tr>
-<tr>
-<td><strong>SmartDocAI dashboard</strong><br><img src="src/main/java/image/dashboard.png" alt="Existing historical SmartDocAI dashboard"></td>
-<td><strong>Document generation</strong><br><img src="src/main/java/image/generate.png" alt="Existing historical SmartDocAI document generation view"></td>
-</tr>
-</table>
-
-<sub>Genuine earlier application captures from historical verification; data is synthetic in GrowthPilot. They do not depict or verify the newest reports release. Click images to inspect at full size.</sub>
 
 ---
 
@@ -113,7 +114,7 @@ These are **synthetic historical business measurements, not AI-generated improve
 | **SmartDocAI integration** | Shared authentication and workspace switching, existing technical documentation/PDF functionality, explicit store policy import. |
 | **Accessible interface** | Lightweight responsive HTML/CSS/JS with English/Hindi controls, loading, empty and error states. |
 
-**Verification boundary:** worker, store and SmartDocAI flows have historical tests. Latest reports, all eight analytics charts and export/browser acceptance, plus persistent account login after restart, remain pending. [Current acceptance matrix →](SUBMISSION.md)
+**Latest additions:** the analytics and reports implementation awaits live acceptance. See [Evaluation](#evaluation) for the consolidated verification status.
 
 ---
 
@@ -121,47 +122,32 @@ These are **synthetic historical business measurements, not AI-generated improve
 
 ```mermaid
 flowchart TB
-  UI["Frontend · two workspaces"] --> SEC["Session · CSRF · owner authorization"]
-  subgraph WORKSPACES["Application workspaces"]
-    SD["SmartDocAI<br/>Project & document services"]
-    GP["GrowthPilot<br/>Business, goal & history APIs"]
-    RC["Report controller<br/>BusinessReports"]
-  end
-  SEC --> SD
-  SEC --> GP
-  SEC --> RC
-  SD -. explicit policy import .-> GP
-  SEC --> CTRL["WorkerController<br/>Start / approve / reject"]
-  subgraph WORKER["Autonomous workflow · persisted state"]
-    CTRL --> WF["WorkerWorkflow"]
-    SCHED["WorkerRunner<br/>Scheduler & retry"] --> WF
-    WF --> CTX["WorkerContext<br/>GrowthAnalysisService"]
-    CTX --> MEM["WorkerMemory<br/>Relevant previous outcomes"]
-    WF --> PL["WorkerPlanner interface"]
-    PL --> Q["LocalModelPlanner<br/>Qwen via loopback"]
-    PL --> D["ReferencePlanner<br/>Deterministic"]
-    Q --> SAFE["Structured choice validation"]
-    D --> SAFE
-    SAFE --> REVIEW["Human approval checkpoint"]
-    REVIEW -->|Owner command| CTRL
-    WF --> ACT["Authorized simulation &<br/>receipt outcome measurement"]
-  end
-  DB[("MySQL<br/>Records · documents · evidence<br/>checkpoints · events")]
-  SD --> DB
+  UI["Frontend · two workspaces"] --> SEC["Session · CSRF · ownership"]
+  SEC --> SD["SmartDocAI<br/>Project & document services"]
+  SEC --> GP["GrowthPilot<br/>Business & goal APIs"]
+  SEC --> RC["BusinessReports<br/>Charts · PDF · CSV · print"]
+  SEC --> CTRL["WorkerController<br/>Owner commands"]
+  SD -. "Policy import" .-> GP
+  CTRL --> WF["WorkerWorkflow<br/>Durable state & validation"]
+  RUN["WorkerRunner<br/>Schedule & retry"] --> WF
+  WF --> CTX["WorkerContext<br/>Analysis + WorkerMemory"]
+  WF --> PL["WorkerPlanner<br/>Local Qwen or reference"]
+  PL --> SAFE["Validate choice<br/>Human approval"]
+  SAFE -. "Owner command" .-> CTRL
+  WF --> ACT["Authorized simulation<br/>Receipt measurement"]
+  SD --> DB[("MySQL<br/>Records · evidence · runs · events")]
   GP --> DB
+  RC --> DB
   CTX --> DB
-  MEM --> DB
   WF --> DB
   ACT --> DB
-  RC --> DB
-  RC --> EXP["Charts · PDF · CSV · print"]
   classDef ui fill:#D1FAE5,stroke:#047857,color:#064E3B
   classDef core fill:#DBEAFE,stroke:#1D4ED8,color:#172554
   classDef safe fill:#FEF3C7,stroke:#B45309,color:#78350F
   classDef data fill:#E2E8F0,stroke:#334155,color:#0F172A
-  class UI,SD,GP,RC,EXP ui
-  class CTRL,WF,SCHED,CTX,MEM,PL,Q,D,ACT core
-  class SEC,SAFE,REVIEW safe
+  class UI,SD,GP,RC ui
+  class CTRL,WF,RUN,CTX,PL,ACT core
+  class SEC,SAFE safe
   class DB data
 ```
 
@@ -170,29 +156,25 @@ flowchart TB
 ## AI Worker
 
 ```mermaid
-flowchart TD
-  P["PENDING"] --> A["ANALYZING<br/>Goal and relevant context"]
-  A -->|Eligible opportunity| L["PLANNING<br/>Structured option selection"]
-  A -->|No opportunity| N["COMPLETED<br/>No action"]
-  L -->|Retryable failure| T["Persist attempt & retry time"]
+flowchart TB
+  P["PENDING → ANALYZING<br/>Goal & context"] -->|Eligible| L["PLANNING<br/>Bounded choice"]
+  P -->|No opportunity| N["COMPLETED · no action"]
+  L -->|Retryable| T["Persist retry"]
   T -->|Budget remains| L
-  T -->|Limit reached| F["FAILED"]
-  L -->|Invalid evidence| F
+  T -->|Limit| F["FAILED"]
+  L -->|Invalid| F
   L -->|STOP| N
-  L -->|Valid choice| H["AWAITING_APPROVAL"]
+  L -->|Valid| H{"AWAITING_APPROVAL"}
   H -->|Reject| R["REJECTED"]
-  H -->|Approve| V["Revalidate stock, price, consent,<br/>policies and goal"]
-  V -->|Changed| F
-  V -->|Valid| X["EXECUTING<br/>Recheck and unique action key"]
-  X -->|Evidence changed| F
-  X -->|Atomic simulated action| M["Measure receipts"]
-  M --> C["COMPLETED"]
-  C -->|Later receipt / reassess| M
+  H -->|Approve| X["Revalidate → EXECUTING<br/>Atomic simulation"]
+  X -->|Changed evidence| F
+  X -->|Committed| C["COMPLETED<br/>Measure receipts"]
+  C -->|Later receipts| C
   classDef active fill:#D1FAE5,stroke:#047857,color:#064E3B
   classDef review fill:#FEF3C7,stroke:#B45309,color:#78350F
   classDef failure fill:#FEE2E2,stroke:#B91C1C,color:#7F1D1D
   classDef neutral fill:#E2E8F0,stroke:#334155,color:#0F172A
-  class P,A,L,V,X,M,C active
+  class P,L,X,C active
   class H,T review
   class F,R failure
   class N neutral
@@ -255,7 +237,9 @@ A separate genuine Qwen run selected option 2, reached approval and recorded exa
 | Earlier packaged regular regression | **23 passed, 0 failed, 2 skipped** (25 discovered) |
 | Latest source | 27 Java tests; latest account-restart and report tests not completed |
 | Standalone report renderer | Passed; not a browser/API acceptance test |
-| Latest complete Java package, MySQL restart, desktop/mobile reporting/export | Pending; execution environment safety blocker |
+| Latest Java package, MySQL account restart, all eight analytics charts, six reports and browser PDF/CSV/A4 export | Pending; unresolved execution-environment telemetry safety restriction |
+
+The earlier verified artifact (checkpoint `69b8d6b`) predates the latest analytics and reports. The current 27-test source is not a completed regression result.
 
 [Actual event sequences and evaluation report →](SUBMISSION.md#final-packaged-mysql-execution-traces)
 
@@ -274,7 +258,7 @@ A separate genuine Qwen run selected option 2, reached approval and recorded exa
 
 **Requirements:** Java 21 or compatible newer JDK, MySQL 8, Git, Maven/wrapper. Node is optional for the renderer test. Use an isolated synthetic database and keep credentials out of Git.
 
-> Run Java only in an authorized environment verified safe. The historical development telemetry safety blocker is unresolved; these are setup instructions, not evidence of a new passing build.
+> Run Java only in a verified safe environment; see [known limitations](#known-limitations).
 
 **1. Clone and configure**
 
@@ -338,7 +322,10 @@ For explicit live evaluation, with the server running, set `GROWTH_LIVE_EVAL=tru
 
 ### Known limitations
 
-Synthetic data only; no proven business impact. One intervention per merchant-started run. Small model quality is limited; arbitrary free-text policies require human interpretation. Inventory is a current observation, not historical ledger. Low connectivity requires online writes. Latest report browser acceptance, persistent MySQL account recovery and the 27-test regression remain pending. The latest execution block must be resolved without bypassing security controls.
+- Synthetic outcomes only; no proven business impact. One intervention per merchant-started run.
+- Small-model decision quality is limited; free-text policy interpretation requires human review.
+- Inventory is a current observation, not a historical ledger; writes require connectivity.
+- Latest full acceptance remains pending (see [Evaluation](#evaluation)). Resolve the Java telemetry safety restriction through authorized diagnostics, never by disabling safeguards.
 
 ---
 
