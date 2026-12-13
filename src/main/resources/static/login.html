@@ -4,23 +4,36 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign in | SmartDocAI</title>
-    <link rel="stylesheet" href="/css/workspaces.css">
+    <link rel="stylesheet" href="/css/public.css">
     <script src="/js/common.js" defer></script>
     <script src="/js/login.js" defer></script>
 </head>
-<body class="auth-page">
-<main class="panel auth-panel">
-    <p class="brand">SmartDocAI</p>
-    <h1>Sign in</h1>
-    <form id="authForm">
-        <label for="email">Email</label>
-        <input id="email" type="email" autocomplete="email" maxlength="255" required>
-        <label for="password">Password</label>
-        <input id="password" type="password" autocomplete="current-password" maxlength="255" required>
-        <button class="primary" type="submit">Sign in</button>
-    </form>
-    <p id="authMessage" class="form-message" role="status"></p>
-    <p>New to SmartDocAI? <a href="/register.html">Create an account</a></p>
+<body class="public-page account-page">
+<header class="site-header"><nav class="site-nav" aria-label="Main navigation">
+    <a class="site-brand" href="/" aria-label="SmartDocAI home"><span class="brand-mark" aria-hidden="true"><i></i></span>SmartDoc<span>AI</span></a>
+    <div class="nav-actions"><a class="button button-quiet" href="/">&larr; Home</a><a class="button button-outline" href="/register.html">Create Account</a></div>
+</nav></header>
+<main class="account-main content-width">
+    <section class="account-info">
+        <div class="intro-label"><span class="status-dot"></span> Two workspaces. One account.</div>
+        <h1>Welcome<br> back.</h1>
+        <p>Organize technical knowledge and explore measurable customer-retention goals.</p>
+        <div class="account-feature"><span class="product-icon doc-icon" aria-hidden="true">&#9776;</span><div><h2>SmartDocAI</h2><p>Manage projects and generate documentation.</p></div></div>
+        <div class="account-feature"><span class="product-icon growth-icon" aria-hidden="true">&#8599;</span><div><h2>GrowthPilot AI</h2><p>Plan, review and measure synthetic business interventions.</p></div></div>
+    </section>
+    <section class="account-form" aria-labelledby="account-heading">
+        <h1 id="account-heading">Sign in to your account</h1>
+        <p class="form-intro">Continue to your workspace selection.</p>
+        <form id="authForm">
+            <label for="email">Email</label>
+            <input id="email" type="email" autocomplete="email" maxlength="255" placeholder="you@example.com" required>
+            <label for="password">Password</label>
+            <input id="password" type="password" autocomplete="current-password" maxlength="255" placeholder="Enter your password" required>
+            <button class="button button-primary form-submit" type="submit">Sign In <span aria-hidden="true">&#8594;</span></button>
+        </form>
+        <p id="authMessage" class="form-message" role="status"></p>
+        <p class="account-switch">New to SmartDocAI? <a href="/register.html">Create an account</a></p>
+    </section>
 </main>
 </body>
 </html>

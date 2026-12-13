@@ -42,6 +42,23 @@ class WorkspaceSecurityTests {
     }
 
     @Test
+    void servesPublicLandingAndAccountPagesWithoutAuthentication() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk());
+        mvc.perform(get("/index.html")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("GrowthPilot AI")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("SmartDocAI")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/login.html\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/register.html\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("http-equiv=\"refresh\""))));
+        for (String path : new String[]{"/login.html", "/register.html"}) {
+            mvc.perform(get(path)).andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"authForm\"")))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("/css/public.css")));
+        }
+        mvc.perform(get("/css/public.css")).andExpect(status().isOk());
+    }
+
+    @Test
     void protectsAnonymousRoutesAndRequiresCsrfForAccountActions() throws Exception {
         for (String path : new String[]{"/users", "/projects/1", "/dashboard/summary/1", "/apis",
                 "/database-tables", "/technical-info", "/generate/pdf/1", "/api/growthworker/workspace"}) {
