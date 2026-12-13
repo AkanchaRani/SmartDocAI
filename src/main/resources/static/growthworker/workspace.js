@@ -41,12 +41,13 @@ const reasons = {
 };
 let hindi = false;
 let current = "overview";
+const tabIcons = {worker:"✦", overview:"▦", customers:"◎", products:"▤", transactions:"≡", opportunities:"◈", goal:"⊙", policies:"▧"};
 let shops = [];
 let state;
 let busy = false;
 let saveRecord;
 const t = (en, hi) => hindi ? hi : en;
-const label = key => t(...reasons[key]);
+const label = key => reasons[key] ? t(...reasons[key]) : esc(key ?? "");
 const esc = value => escapeHtml(value).replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const money = value => new Intl.NumberFormat(hindi ? "hi-IN" : "en-IN", {
     style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2
@@ -64,7 +65,8 @@ const inactive = () => state.customers.filter(row => row.activity === "INACTIVE"
 const customerName = id => esc(state.customers.find(row => row.customer.id === id)?.customer.details.alias);
 const productName = id => esc(state.products.find(product => product.id === id)?.details.name);
 
-function notice(message = "") {
+function notice(message = "", error = false) {
+    el("notice").classList.toggle("error-state", error);
     el("message").textContent = message;
     el("notice").hidden = !message;
 }
@@ -81,6 +83,7 @@ async function refresh(id, success = "") {
     busy = true;
     notice(t("Loading store records…", "रिकॉर्ड लोड हो रहे हैं…"));
     el("shops").disabled = true;
+    el("page").setAttribute("aria-busy","true");
     try {
         const profiles = await requestData(root);
         const selected = profiles.find(shop => shop.id === id) || profiles[0];
@@ -92,10 +95,11 @@ async function refresh(id, success = "") {
     } catch (error) {
         if (state) el("shops").value = profile().id;
         else el("page").textContent = t("Store data unavailable.", "दुकान का रिकॉर्ड उपलब्ध नहीं है।");
-        notice([success, error.message, t("Displayed data may be outdated.", "दिखाया गया रिकॉर्ड पुराना हो सकता है।")].join(" "));
+        notice([success, error.message, t("Displayed data may be outdated.", "दिखाया गया रिकॉर्ड पुराना हो सकता है।")].join(" "), true);
     } finally {
         busy = false;
         el("shops").disabled = false;
+        el("page").setAttribute("aria-busy","false");
     }
 }
 
@@ -106,6 +110,8 @@ function render() {
     el("logout").textContent = t("Sign out", "लॉग आउट");
     el("switch").textContent = t("Switch workspace", "वर्कस्पेस बदलें");
     el("retry").textContent = t("Refresh", "फिर लोड करें");
+    el("storeLabel").textContent = t("YOUR STORE", "आपकी दुकान");
+    el("workspaceIntro").textContent = t("Manage your store and review growth opportunities.", "अपनी दुकान और विकास के अवसर देखें।");
     el("demo").textContent = t("Synthetic store records · No messages sent", "काल्पनिक रिकॉर्ड · संदेश नहीं भेजे जाते");
     el("shops").replaceChildren(...shops.map(shop => new Option(shop.name, shop.id)));
     el("shops").hidden = nav.hidden = !state;
@@ -116,13 +122,13 @@ function render() {
             <h1>${t("Explore a neighbourhood grocery store", "किराना दुकान का उदाहरण देखें")}</h1>
             <p>${t("Load a sample to see which shoppers returned, which items are available and who has stopped buying.",
             "जानें कौन से ग्राहक लौटे, कौन सा सामान उपलब्ध है और किसने खरीदारी बंद कर दी।")}</p>
-            ${action("sample", t("Load sample store", "उदाहरण लोड करें"))}</article>`;
+            ${action("sample", t("Load sample store", "उदाहरण लोड करें"))}</article><div class="onboarding-grid"><article class="card"><h2>${t("Try the sample","नमूना आजमाएं")}</h2><p>${t("Explore fictional customers, purchases and a configured repeat-purchase goal.","काल्पनिक ग्राहक, खरीद और लक्ष्य देखें।")}</p></article><article class="card"><h2>${t("Create your own synthetic store","अपनी काल्पनिक दुकान बनाएं")}</h2><p>${t("Add a catalogue, customers and receipts. Configure a goal when ready.","सामान, ग्राहक और रसीदें जोड़ें। तैयार होने पर लक्ष्य तय करें।")}</p>${action("newShop",t("Add store","दुकान जोड़ें"))}</article></div>`;
         return;
     }
     el("shops").value = profile().id;
     el("date").textContent = profile().locality + " · " + t("Records through ", "रिकॉर्ड की तारीख ") + date(profile().dataAsOf);
-    el("actions").innerHTML += action("editShop", t("Store details", "दुकान की जानकारी")) + action("refresh", t("Refresh", "फिर लोड करें"));
-    nav.innerHTML = Object.entries(tabs).map(([key, names]) => action(key, t(...names))).join("");
+    el("actions").innerHTML += action("sample", t("Load sample", "नमूना लोड करें")) + action("editShop", t("Store details", "दुकान की जानकारी")) + action("refresh", t("Refresh", "फिर लोड करें"));
+    nav.innerHTML = Object.entries(tabs).map(([key, names]) => action(key, `<span class="nav-icon" aria-hidden="true">${tabIcons[key]}</span><span>${t(...names)}</span>`)).join("");
     nav.querySelector('[data-action="' + current + '"]').setAttribute("aria-current", "page");
     const views = {overview, customers, products, transactions, opportunities, goal, policies, worker: workerView};
     el("page").innerHTML = views[current]();
@@ -134,7 +140,7 @@ function heading(button = "") {
 }
 
 function table(headers, rows) {
-    if (!rows.length) return `<p class="card">${t("No records yet.", "अभी कोई रिकॉर्ड नहीं है।")}</p>`;
+    if (!rows.length) return `<p class="card empty-card">${t("No records yet.", "अभी कोई रिकॉर्ड नहीं है।")}</p>`;
     return `<div class="tablebox" tabindex="0"><table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
         <tbody>${rows.map(cells => "<tr>" + cells.map(cell => "<td>" + cell + "</td>").join("") + "</tr>").join("")}</tbody></table></div>`;
 }
@@ -152,6 +158,10 @@ function goalCard() {
         ${measurement.percent == null ? "" : `<progress aria-label="Repeat purchase rate" max="100" value="${measurement.percent}"></progress>`}
         <p>${measurement.eligible ? t(`${measurement.repeated} of ${measurement.eligible} previous buyers returned.`,
             `${measurement.eligible} पुराने ग्राहकों में से ${measurement.repeated} लौटे।`) : t("No measured group yet.", "मापने के लिए ग्राहक उपलब्ध नहीं हैं।")}</p>
+        <div class="comparison-chart" aria-label="${t("Repeat purchase comparison", "दोबारा खरीद की तुलना")}">
+            ${[[t("Baseline","आधार दर"), baseline.percent],[t("Current","वर्तमान"),measurement.percent],[t("Target","लक्ष्य"),goal.targetPercent]].map(([name,value]) =>
+                `<div class="chart-row"><span>${name}</span><div class="chart-track"><i style="width:${Number.isFinite(Number(value)) && value!=null ? Math.min(100,Math.max(0,Number(value))) : 0}%"></i></div><b>${percent(value)}</b></div>`).join("")}
+        </div>
         <p>${t("Baseline", "पिछली दर")} · ${date(baseline.startsOn)} – ${date(baseline.endsOn)}<br>
         ${percent(baseline.percent)}${counts(baseline)}</p>
         ${action("editGoal", t("Edit goal", "लक्ष्य बदलें"))}
@@ -160,13 +170,16 @@ function goalCard() {
 
 function overview() {
     const summary = state.overview;
+    const receiptCents=state.transactions.reduce((total,receipt)=>total+Math.round(Number(receipt.total)*100),0);
+    const receiptCount=state.transactions.length;
     const cards = [["customers", summary.customers], ["transactions", summary.transactions],
         ["products", summary.products], ["opportunities", summary.inactiveCustomers]];
     const rows = inactive().slice(0, 4).map(row => `<div class="line row">
         <div><b>${esc(row.customer.details.alias)}</b><p>${lastVisit(row)}</p></div>
         ${action("review", t("Review", "देखें"), row.customer.id)}</div>`).join("");
-    return heading() + `<div class="stats">${cards.map(([tab, count]) => `<div class="card">
-        ${tab === "opportunities" ? label("INACTIVE") : t(...tabs[tab])}<b>${count}</b></div>`).join("")}</div>
+    return heading() + `<article class="worker-banner"><div><small>${t("AUTONOMOUS AI WORKER","स्वायत्त एआई कार्यकर्ता")}</small><h2>${t("Work toward your repeat-purchase goal","दोबारा खरीद के लक्ष्य पर काम करें")}</h2><p>${t("Review eligible customers, plan a follow-up and approve a simulated action.","पात्र ग्राहक देखें, संपर्क की योजना बनाएं और सिमुलेशन स्वीकृत करें।")}</p></div>${action("worker", t("Open AI Worker","एआई कार्यकर्ता खोलें"), "", true)}</article><div class="stats">${cards.map(([tab, count]) => `<button type="button" class="card metric-card" data-action="${tab}"><span class="metric-icon" aria-hidden="true">${tabIcons[tab]}</span><span>
+        ${tab === "opportunities" ? label("INACTIVE") : t(...tabs[tab])}</span><b>${count}</b></button>`).join("")}</div>
+        <div class="sales-summary"><div><span>${t("Recorded sales","दर्ज बिक्री")}</span><b>${money(receiptCents/100)}</b><small>${t("All recorded receipts","सभी दर्ज रसीदें")}</small></div><div><span>${t("Average receipt","औसत रसीद")}</span><b>${receiptCount ? money(receiptCents/100/receiptCount) : "—"}</b><small>${t("Sales divided by receipt count","बिक्री ÷ रसीदें")}</small></div><div><span>${t("Out of stock","स्टॉक खत्म")}</span><b>${state.products.filter(product=>Number(product.details.unitsInStock)===0).length}</b><small>${t("Catalogue items","कैटलॉग के सामान")}</small></div></div>
         <div class="grid">${goalCard()}<article class="card">
         <div class="row"><h2>${t("Away the longest", "सबसे लंबे समय से अनुपस्थित")}</h2>${action("opportunities", t("See all", "सभी देखें"))}</div>
         ${rows || t("No inactive customers.", "कोई निष्क्रिय ग्राहक नहीं है।")}</article></div>`;
@@ -281,7 +294,7 @@ function editStore(create) {
     show(t("Store details", "दुकान की जानकारी"),
         field("name", t("Store name", "दुकान का नाम"), shop.name, "text", "maxlength=100") +
         field("locality", t("Locality", "इलाका"), shop.locality, "text", "maxlength=100") +
-        field("dataAsOf", t("Records through", "रिकॉर्ड की तारीख"), shop.dataAsOf, "date",
+        field("dataAsOf", t("Records through", "रिकॉर्ड की तारीख"), shop.dataAsOf || new Date().toLocaleDateString("sv-SE"), "date",
             `min="${shop.dataAsOf || "2000-01-01"}" max="${new Date().toLocaleDateString("sv-SE")}"`),
         values => requestData(create ? root : shopUrl(), create ? "POST" : "PUT", values),
         t("Synthetic data only. The record date sets the clock for inactivity and stock checks.",
@@ -411,6 +424,7 @@ async function submit(callback, selectShop = false) {
     if (busy) return;
     busy = true;
     el("save").disabled = true;
+    el("save").textContent = t("Saving…", "सहेजा जा रहा है…");
     el("error").textContent = "";
     try {
         const saved = await callback();
@@ -420,10 +434,11 @@ async function submit(callback, selectShop = false) {
     } catch (error) {
         const message = error.message + t(" Refresh before retrying.", " फिर से प्रयास करने से पहले रिकॉर्ड जाँचें।");
         if (el("editor").open) el("error").textContent = message;
-        else notice(message);
+        else notice(message, true);
     } finally {
         busy = false;
         el("save").disabled = false;
+        el("save").textContent = t("Save", "सहेजें");
     }
 }
 
@@ -436,7 +451,7 @@ el("form").onsubmit = event => {
 el("close").onclick = () => el("editor").close();
 el("logout").onclick = logout;
 el("retry").onclick = () => { if (!busy) refresh(state?.overview.profile.id); };
-el("shops").onchange = event => refresh(Number(event.target.value));
+el("shops").onchange = event => { if (!busy) refresh(Number(event.target.value)); };
 el("language").onclick = () => {
     if (busy) return;
     hindi = !hindi;
@@ -451,6 +466,7 @@ document.addEventListener("click", event => {
     const id = Number(button.dataset.id);
     if (Object.hasOwn(tabs, key)) {
         current = key;
+        if(!el("notice").classList.contains("error-state")) notice("");
         render();
         return;
     }

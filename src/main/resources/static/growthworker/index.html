@@ -3,16 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GrowthPilot AI · SmartDocAI</title>
+    <title>GrowthPilot AI | SmartDocAI</title>
     <link rel="stylesheet" href="/growthworker/workspace.css">
     <script defer src="/js/common.js"></script>
     <script defer src="/growthworker/worker.js"></script>
     <script defer src="/growthworker/workspace.js"></script>
 </head>
 <body>
-<header>
-    <div class="wrap row">
-        <strong class="brand"><i aria-hidden="true"></i>GrowthPilot AI</strong>
+<header class="app-header">
+    <div class="header-inner row">
+        <a class="brand" href="/growthworker/index.html"><i aria-hidden="true">&#8599;</i>GrowthPilot <span>AI</span></a>
         <div class="tools">
             <button id="language" lang="hi">हिन्दी</button>
             <a href="/workspaces.html" id="switch">Switch workspace</a>
@@ -20,28 +20,31 @@
         </div>
     </div>
 </header>
-<main class="wrap">
-    <div class="row store">
-        <div>
-            <small id="demo">Synthetic grocery store</small>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-store">
+            <small id="storeLabel">YOUR STORE</small>
             <select id="shops" aria-label="Select a store" hidden></select>
             <p id="date"></p>
         </div>
-        <div class="tools" id="actions"></div>
-    </div>
-    <div class="row notice" id="notice" role="status" hidden>
-        <span id="message"></span>
-        <button id="retry">Refresh</button>
-    </div>
-    <nav aria-label="Workspace" hidden></nav>
-    <section id="page" aria-live="polite">Loading stores…</section>
-</main>
+        <nav aria-label="Workspace" hidden></nav>
+        <div class="sidebar-note"><span aria-hidden="true">&#9679;</span><small id="demo">Synthetic grocery store</small></div>
+    </aside>
+    <main class="workspace-content">
+        <div class="row store">
+            <p id="workspaceIntro">Manage your store and review growth opportunities.</p>
+            <div class="tools" id="actions"></div>
+        </div>
+        <div class="row notice" id="notice" role="status" hidden>
+            <span id="message"></span>
+            <button id="retry">Refresh</button>
+        </div>
+        <section id="page" aria-live="polite"><div class="card loading-card">Loading stores…</div></section>
+    </main>
+</div>
 <dialog id="editor" aria-labelledby="formTitle">
     <form id="form">
-        <div class="row">
-            <h2 id="formTitle"></h2>
-            <button type="button" id="close" aria-label="Close">×</button>
-        </div>
+        <div class="row"><h2 id="formTitle"></h2><button type="button" id="close" aria-label="Close">&#215;</button></div>
         <p id="hint"></p>
         <div id="fields"></div>
         <p role="alert" id="error"></p>

@@ -32,7 +32,7 @@ const workerButton = (key,text) => '<button type="button" data-worker="'+key+'">
 const ended = stage => ["COMPLETED","REJECTED","FAILED"].includes(stage);
 
 function workerView() {
-    return heading() + goalCard() + '<section class="card" id="workerPanel" aria-live="polite"></section>';
+    return heading() + '<div class="worker-layout"><section class="card" id="workerPanel" aria-live="polite"><p class="loading-card">'+t("Loading worker history…","कार्य इतिहास लोड हो रहा है…")+'</p></section><aside>'+goalCard()+'</aside></div>';
 }
 
 async function loadWorker() {
@@ -45,7 +45,7 @@ async function loadWorker() {
     try {
         const path=shopUrl()+"/runs";
         const rows=await requestData(path);
-        const selected=rows.find(r=>r.id===workerSelection)||rows[0];
+        const selected=rows.find(r=>r.id===workerSelection)||rows.find(r=>!ended(r.stage))||rows[0];
         const d=selected ? await requestData(path+"/"+selected.id) : null;
         if(seq!==workerRequest || current!=="worker" || profile().id!==business || !panel.isConnected) return;
         workerSelection=selected?.id;
@@ -53,7 +53,7 @@ async function loadWorker() {
         const history=rows.length ? '<label>'+t("Run history","कार्य इतिहास")+'<select id="workerHistory">'+rows.map(r=>
             '<option value="'+r.id+'" '+(r.id===selected.id?"selected":"")+' >#'+r.id+' · '+workerText(r.stage)+'</option>').join("")+'</select></label>' : "";
         panel.innerHTML='<div class="row"><h2>'+t("Worker controls","कार्य नियंत्रण")+'</h2>'+controls+'</div>'+history+
-            (d ? workerDetail(d) : '<p>'+t("Start a run to review eligible prior buyers.","पात्र पुराने खरीदारों की जाँच के लिए शुरू करें।")+'</p>');
+            (d ? workerDetail(d) : '<p class="worker-planner">'+t("The server-configured planner is identified when a run starts. All follow-ups are synthetic.","कार्य शुरू होने पर योजनाकार दिखाया जाएगा। सभी संपर्क सिमुलेटेड हैं।")+'</p><p>'+t("Start a run to review eligible prior buyers.","पात्र पुराने खरीदारों की जाँच के लिए शुरू करें।")+'</p>');
         if(rows.some(r=>!r.paused && !ended(r.stage) && r.stage!=="AWAITING_APPROVAL"))
             workerTimer=setTimeout(loadWorker,2000);
     } catch(err) {
@@ -65,6 +65,10 @@ function workerDetail(d) {
     const r=d.run, e=d.evidence, o=d.draft && e?.options[d.selected-1];
     const ref=r.planner==="reference/deterministic";
     let html='<div class="row"><h3>'+workerText(r.stage)+'</h3>'+pill(r.paused?workerText("PAUSE"):ref?t("Deterministic comparison","नियम आधारित तुलना"):esc(r.planner))+'</div>';
+    html+='<p class="worker-planner">'+(ref?t("Reference planner: rule-based comparison.","नियम आधारित तुलना।"):t("Configured model: ","कॉन्फ़िगर किया मॉडल: ")+esc(r.planner))+' · '+t("Simulated actions only","केवल सिमुलेटेड कार्य")+'</p>';
+    const steps=["ANALYZING","PLANNING","AWAITING_APPROVAL","EXECUTING","COMPLETED"];
+    const visited=new Set(d.timeline.map(event=>event.stage));
+    html+='<div class="worker-progress">'+steps.map(stage=>'<span class="'+(r.stage===stage?"active":visited.has(stage)?"done":"")+'">'+workerText(stage)+'</span>').join("")+'</div>';
     html+='<p>'+t("Planner attempts","योजना प्रयास")+' '+r.attempts+' / 3</p>';
     if(r.retryAt && !r.paused) html+='<p>'+t("Next recovery check","अगली पुनर्प्राप्ति जाँच")+' · '+esc(new Date(r.retryAt).toLocaleTimeString())+'</p>';
     if(e?.options.length) html+='<h3>'+t("Eligible opportunities","पात्र अवसर")+'</h3><ul>'+e.options.map(x=>
@@ -76,6 +80,7 @@ function workerDetail(d) {
         for(const n of o.recentNotes) html+='<p>'+t("Prior note","पिछला नोट")+' #'+n.id+' · '+esc(n.details.note)+'</p>';
         for(const p of e.policies) html+='<details><summary>'+esc(p.title)+'</summary><p class="policy">'+esc(p.text)+'</p></details>';
     }
+    if(e?.memory?.length) html+='<details><summary>'+t("Relevant prior outcomes","पिछले प्रासंगिक परिणाम")+'</summary><ul>'+e.memory.map(m=>'<li>#'+m.runId+' · '+workerText(m.result)+' · '+(m.observedReceiptId?t("Later receipt recorded","बाद की रसीद दर्ज"):t("No later receipt recorded","बाद की रसीद नहीं"))+'</li>').join("")+'</ul></details>';
     if(o) html+=' <p>'+t("Stock checked","स्टॉक जाँचा")+' · '+date(o.product.details.observedOn)+' · '+o.product.details.unitsInStock+' '+t("units","इकाइयाँ")+' · '+label("GRANTED")+'</p>';
     if(!ended(r.stage)){
         html+=workerButton(r.paused?"resume":"pause",r.paused?t("Resume","फिर शुरू करें"):t("Pause","रोकें"));
@@ -83,11 +88,20 @@ function workerDetail(d) {
             t("I checked the draft, consent and all store policies.","मैंने मसौदा, सहमति और सभी नीतियाँ जाँची हैं।")+'</label>'+
             workerButton("approve",t("Approve simulation","सिमुलेशन स्वीकृत करें"))+workerButton("reject",t("Reject","अस्वीकार करें"));
     }
-    if(r.result) html+='<p><strong>'+workerText(r.result)+'</strong></p>';
+    if(r.result) html+='<p class="worker-result '+(r.stage==="FAILED"||r.stage==="REJECTED"?"failed":"")+'"><strong>'+workerText(r.result)+'</strong></p>';
     if(r.interactionId) html+='<p>'+t("Simulated interaction","सिमुलेटेड संपर्क")+' #'+r.interactionId+
         (d.outcomeReceiptId?' · '+t("Later receipt","बाद की रसीद")+' #'+d.outcomeReceiptId:"")+'</p>'+
         '<p>'+t("Measured through","इस तारीख तक मापा")+' '+date(d.evaluatedThrough)+' · '+d.measured.measurement.repeated+'/'+d.measured.measurement.eligible+
         ' · '+percent(d.measured.measurement.percent)+'</p>'+workerButton("reassess",t("Check later receipts","बाद की रसीदें जाँचें"));
+    if(ended(r.stage)) {
+        let guidance;
+        if(r.result==="AWAIT_NEW_RECEIPTS") guidance=t("Record later purchases, then check receipts to measure what changed.","बाद की खरीद दर्ज करें और परिणाम जांचें।");
+        else if(r.result==="RETURN_OBSERVED") guidance=t("A later purchase was recorded. Review the goal and start another run if appropriate.","बाद की खरीद दर्ज हुई। लक्ष्य देखें और जरूरत पर नया कार्य शुरू करें।");
+        else if(r.stage==="FAILED") guidance=t("Review the failure and correct the store records or model availability before starting a new run.","विफलता देखें और नया कार्य शुरू करने से पहले रिकॉर्ड या मॉडल ठीक करें।");
+        else if(r.stage==="REJECTED") guidance=t("The rejected intervention did not execute. Review other opportunities in a new run.","अस्वीकृत कार्य नहीं चला। नए कार्य में अन्य अवसर देखें।");
+        else guidance=t("Review your goal and store records before starting another run.","नया कार्य शुरू करने से पहले लक्ष्य और रिकॉर्ड देखें।");
+        html+='<div class="next-step"><h3>'+t("Next step","अगला कदम")+'</h3><p>'+guidance+'</p></div>';
+    }
     return html+'<details><summary>'+t("Execution timeline","कार्य समयरेखा")+'</summary><ol>'+d.timeline.map(x=>
         '<li>'+esc(new Date(x.at).toLocaleTimeString())+' · '+workerText(x.tool)+'</li>').join("")+'</ol></details>';
 }
@@ -113,6 +127,6 @@ document.addEventListener("click",async event=>{
             sessionStorage.removeItem(key);
         } else response=await requestData(path+"/"+workerSelection+"/"+cmd,"POST",{policiesReviewed:cmd==="approve"});
         if(current==="worker" && profile().id===business){workerSelection=response.run.id;notice("");await loadWorker();}
-    } catch(err){notice(err.message);button.disabled=false;}
+    } catch(err){notice(err.message, true);button.disabled=false;}
     finally{workerWriting=false;}
 });
